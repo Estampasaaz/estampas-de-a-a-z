@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só os sócios entram. Troque pelos e-mails usados no login (Authentication).
+    function socio() {
+      return request.auth != null
+        && request.auth.token.email in ['EMAIL_DO_SOCIO_1@gmail.com', 'EMAIL_DO_SOCIO_2@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if socio();
+    }
+  }
+}
