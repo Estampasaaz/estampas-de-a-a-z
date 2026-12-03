@@ -46,6 +46,14 @@ Sistema de gestão (ERP + CRM) da **Estampas de A a Z**: painel, pedidos, propos
 
 ---
 
+## Usuários e níveis de acesso
+- A conta **estampasaaz@gmail.com** é a principal: sempre administradora e ativa.
+- Em **Usuários** (só administradores), cadastre cada pessoa com nome, e-mail e nível. O sistema cria o login e envia um e-mail para ela definir a própria senha (pode cair no spam).
+- Níveis: **Administrador** (tudo), **Gestor** (tudo menos usuários e dados da empresa), **Vendas** (clientes, propostas e pedidos), **Produção** (pedidos, estoque, compras e fornecedores) e **Consulta** (só vê). O quadro completo aparece na tela de Usuários.
+- As permissões valem também no banco de dados (arquivo `firestore.rules`), não só nas telas. Se mudar o quadro `PERM` do `index.html`, mude a função `tabela()` das regras e publique as regras no Firebase.
+- Para tirar o acesso de alguém, mude a situação para **Desativado**. Apagar o login de vez só pelo Console do Firebase (Authentication › Usuários).
+- Em **Meu perfil** (foto/nome no menu), cada pessoa altera nome, telefone, cargo, foto, tema da tela e a própria senha.
+
 ## Limites do plano gratuito
 Bem acima do uso de uma empresa pequena:
 - Firestore: 1 GiB de dados, 50 mil leituras e 20 mil gravações por dia.

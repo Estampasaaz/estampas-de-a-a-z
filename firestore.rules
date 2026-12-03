@@ -2,9 +2,46 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      // Só o login da empresa entra.
-      allow read, write: if request.auth != null && request.auth.token.email == "estampasaaz@gmail.com";
+
+    function logado() { return request.auth != null; }
+    // Conta principal da empresa: sempre administradora.
+    function dono() { return logado() && request.auth.token.email == "estampasaaz@gmail.com"; }
+    function caminhoPerfil() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function perfil() { return get(caminhoPerfil()).data; }
+    function ativo() { return dono() || (logado() && exists(caminhoPerfil()) && perfil().ativo == true); }
+    function nivel() { return dono() ? 'admin' : perfil().nivel; }
+    function admin() { return dono() || (ativo() && nivel() == 'admin'); }
+
+    // 0 = sem acesso, 1 = ver, 2 = editar (o mesmo quadro está no index.html, constante PERM)
+    function tabela() {
+      return {
+        'gestor':   {'clientes': 2, 'orcamentos': 2, 'pedidos': 2, 'produtos': 2, 'insumos': 2, 'compras': 2, 'fornecedores': 2, 'lancamentos': 2, 'artes': 2},
+        'vendas':   {'clientes': 2, 'orcamentos': 2, 'pedidos': 2, 'produtos': 1, 'insumos': 1, 'compras': 0, 'fornecedores': 0, 'lancamentos': 0, 'artes': 2},
+        'producao': {'clientes': 1, 'orcamentos': 0, 'pedidos': 2, 'produtos': 1, 'insumos': 2, 'compras': 2, 'fornecedores': 2, 'lancamentos': 0, 'artes': 1},
+        'consulta': {'clientes': 1, 'orcamentos': 1, 'pedidos': 1, 'produtos': 1, 'insumos': 1, 'compras': 1, 'fornecedores': 1, 'lancamentos': 1, 'artes': 1}
+      };
+    }
+    function acesso(col) {
+      return admin() ? 2 : ((ativo() && (nivel() in tabela()) && (col in tabela()[nivel()])) ? tabela()[nivel()][col] : 0);
+    }
+
+    match /usuarios/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || admin());
+      allow create, delete: if admin();
+      // Cada pessoa altera só os próprios dados pessoais; nível e situação, só o administrador.
+      allow update: if admin()
+        || (logado() && request.auth.uid == uid && ativo()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone', 'cargo', 'foto', 'tema', 'atualizado']));
+    }
+
+    match /config/{docId} {
+      allow read: if ativo();
+      allow write: if admin();
+    }
+
+    match /{col}/{docId} {
+      allow read: if col != 'usuarios' && col != 'config' && acesso(col) >= 1;
+      allow write: if col != 'usuarios' && col != 'config' && acesso(col) >= 2;
     }
   }
 }

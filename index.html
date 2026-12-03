@@ -64,7 +64,7 @@ textarea{min-height:76px;resize:vertical}
 .ml{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.ml b{font-size:20px;font-variant-numeric:tabular-nums}
 .meter{height:14px;background:rgba(255,255,255,.28);border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .6s}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:14px;overflow:hidden;margin-bottom:18px}
-.kpi{background:var(--bg);padding:14px 16px;text-align:left;border:0;font:inherit;color:inherit}
+.kpi{background:var(--bg);padding:14px 16px;text-align:left;border:0;font:inherit;color:inherit;text-decoration:none}
 .kpi small{color:var(--mu);font-size:14px}.kpi b{display:block;font-size:clamp(19px,2.4vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .grid2{display:grid;gap:18px;margin-bottom:18px}@media(min-width:780px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .card{border:1px solid var(--ln);border-radius:16px;padding:16px 16px 10px}
@@ -116,12 +116,19 @@ body.off #login{display:flex}body.off .app,body.off nav.bot{display:none}
 .who{font-size:13px;color:#a9b4d8;padding:0 12px;overflow-wrap:anywhere}.sair{margin:6px 12px 0;background:none;border:1px solid #4a4d9a;color:#d4dcf0}
 header.top .sair{margin:0;border-color:var(--ln);color:var(--ink)}
 @media(max-width:460px){header.top .sync span{display:none}}
+
+.av{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--c);color:#fff;font-weight:700;object-fit:cover;flex:none;line-height:1}
+.who{padding:6px 4px}.who a.me{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;padding:8px;border-radius:9px}.who a.me:hover{background:#2d2f87}.who small{display:block;color:#a9b4d8;font-size:12px}
+.who2{display:inline-flex;text-decoration:none}
+.pf{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+table.perm{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}table.perm th,table.perm td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}table.perm th{color:var(--mu);font-weight:600}
+.ro .shf .btn.pri,.ro [data-act=addline],.ro [data-act=rmline],.ro [data-act=del],.ro [data-act=aprovar],.ro [data-act=rmarte],.ro label[for=arteFile],.ro [data-act=usesug]{display:none!important}
 </style></head><body class="off">
 <div id="login"><form id="lf" class="lcard" novalidate><img src="logo.png" alt="" class="llogo"><h1>Estampas de A a Z</h1><p class="mu">Sistema de gestão</p><label class="fl" for="le"><span>E-mail</span><input id="le" type="email" autocomplete="username" required></label><label class="fl" for="lp"><span>Senha</span><input id="lp" type="password" autocomplete="current-password" required></label><p id="lmsg" class="lmsg" role="alert"></p><button class="btn pri" type="submit">Entrar</button><button class="btn" type="button" id="lreset">Esqueci a senha</button></form></div>
 <div class="app">
 <aside id="side"><div class="brand"><img class="logo" src="logo.png" alt=""><span>Estampas<br>de A a Z</span></div><nav id="sidenav"></nav><div class="sync" id="sync1"><i></i><span>Conectando…</span></div><div class="who"></div><button class="btn sm sair" data-sair>Sair</button></aside>
 <div>
-<header class="top"><div class="brand"><img class="logo" src="logo.png" alt=""><span>Estampas de A a Z</span></div><div style="display:flex;align-items:center;gap:10px"><div class="sync" id="sync2"><i></i><span>Conectando…</span></div><button class="btn sm sair" data-sair>Sair</button></div></header>
+<header class="top"><div class="brand"><img class="logo" src="logo.png" alt=""><span>Estampas de A a Z</span></div><div style="display:flex;align-items:center;gap:10px"><div class="sync" id="sync2"><i></i><span>Conectando…</span></div><a href="#perfil" class="who2" aria-label="Meu perfil"></a></div></header>
 <main id="main"><p class="empty">Carregando o sistema…</p></main>
 </div></div>
 <nav class="bot" id="botnav"></nav>
@@ -152,6 +159,23 @@ const COLS=['clientes','produtos','insumos','fornecedores','orcamentos','pedidos
 const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
+const DONO='estampasaaz@gmail.com';
+const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
+const NIVEL_DESC={admin:'Tudo, inclusive usuários e dados da empresa',gestor:'Tudo, menos usuários e dados da empresa',vendas:'Clientes, propostas e pedidos; vê produtos e estoque',producao:'Pedidos, estoque, compras e fornecedores; vê clientes e produtos',consulta:'Vê tudo, sem alterar nada'};
+/* 0 = sem acesso, 1 = ver, 2 = editar — o mesmo quadro está nas regras do Firestore */
+const PERM={
+ gestor:{clientes:2,orcamentos:2,pedidos:2,produtos:2,insumos:2,compras:2,fornecedores:2,lancamentos:2,artes:2},
+ vendas:{clientes:2,orcamentos:2,pedidos:2,produtos:1,insumos:1,compras:0,fornecedores:0,lancamentos:0,artes:2},
+ producao:{clientes:1,orcamentos:0,pedidos:2,produtos:1,insumos:2,compras:2,fornecedores:2,lancamentos:0,artes:1},
+ consulta:{clientes:1,orcamentos:1,pedidos:1,produtos:1,insumos:1,compras:1,fornecedores:1,lancamentos:1,artes:1}};
+const AREAS=[['clientes','Clientes'],['orcamentos','Propostas'],['pedidos','Pedidos'],['produtos','Produtos e preços'],['insumos','Estoque'],['compras','Compras'],['fornecedores','Fornecedores'],['lancamentos','Financeiro']];
+const ME=()=>window.ME||{nivel:'admin'};
+const isAdm=()=>ME().nivel==='admin';
+const can=(col,l=1)=>{const nv=ME().nivel;if(nv==='admin')return true;if(col==='config')return l<2&&!!PERM[nv];if(col==='usuarios')return false;return((PERM[nv]||{})[col]||0)>=l};
+const VCOL={pedidos:'pedidos',orcamentos:'orcamentos',clientes:'clientes',produtos:'produtos',estoque:'insumos',compras:'compras',financeiro:'lancamentos',fornecedores:'fornecedores'};
+const navOK=k=>k==='painel'||(k==='perfil'?!!window.STANDALONE_APP:k==='usuarios'?!!window.STANDALONE_APP&&isAdm():k==='empresa'?isAdm():can(VCOL[k],1));
+const iniciais=s=>String(s||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+const avatar=(u,sz=32)=>u.foto&&/^data:image\/(jpeg|png|webp);base64,/.test(u.foto)?`<img class="av" src="${esc(u.foto)}" alt="" style="width:${sz}px;height:${sz}px">`:`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.4)}px" aria-hidden="true">${esc(iniciais(u.nome||u.email))}</span>`;
 const ST_PED=['Novo','Arte em aprovação','Em produção','Pronto','Entregue','Cancelado'];
 const CONSUMO=['Em produção','Pronto','Entregue'];
 const ST_ORC=['Rascunho','Enviado','Aprovado','Recusado'];
@@ -179,7 +203,7 @@ function calc(){
  C={cost,sal,rec};
 }
 const custoProd=p=>(p.comp||[]).reduce((s,c)=>s+n(c.qtd)*(C.cost[c.insumoId]||0),0)+n(p.maoObra)+n(p.outros);
-const saldoPed=p=>p.status==='Cancelado'?0:Math.max(0,total(p)-(C.rec[p.id]||0));
+const saldoPed=p=>p.status==='Cancelado'||!can('lancamentos',1)?0:Math.max(0,total(p)-(C.rec[p.id]||0));
 const movs=()=>[...S.lancamentos.map(l=>({id:l.id,src:'lancamentos',tipo:l.tipo==='saida'?'saida':'entrada',data:l.data,venc:l.vencimento,cat:l.categoria||'',desc:l.descricao||'',valor:n(l.valor),pago:l.pago!==false})),
  ...S.compras.map(c=>({id:c.id,src:'compras',tipo:'saida',data:c.data,venc:c.vencimento,cat:'Compra de insumos',desc:nome('fornecedores',c.fornecedorId)||'Compra de insumos',valor:totCompra(c),pago:c.pago!==false}))];
 const mdate=x=>x.pago?x.data:(x.venc||x.data);
@@ -189,7 +213,7 @@ const fmtProp=o=>`${String(n(o.numero)).padStart(4,'0')}-${String(o.data||hoje()
 
 /* ---------- pequenos componentes ---------- */
 const head=(t,s,b='')=>`<div class="vh"><div><h1>${t}</h1>${s?`<p class="mu" style="margin-top:6px">${s}</p>`:''}</div><div class="acts">${b}</div></div>`;
-const addBtn=(col,l,tipo)=>`<button class="btn pri" data-act="new" data-col="${col}"${tipo?` data-tipo="${tipo}"`:''}>+ ${l}</button>`;
+const addBtn=(col,l,tipo)=>!can(col,2)?'':`<button class="btn pri" data-act="new" data-col="${col}"${tipo?` data-tipo="${tipo}"`:''}>+ ${l}</button>`;
 const row=o=>`<button class="row" data-act="edit" data-col="${o.col}" data-id="${esc(o.id)}"><span class="rt"><b>${esc(o.t)}</b>${o.s?`<small>${o.s}</small>`:''}</span><span class="rr">${o.r||''}${o.b?`<i class="bd ${o.bc||''}">${esc(o.b)}</i>`:''}</span></button>`;
 const list=(rows,empty)=>rows.length?`<div class="lst">${rows.join('')}</div>`:`<p class="empty">${empty}</p>`;
 const chips=(k,arr,on)=>`<div class="chips">${arr.map(v=>`<button class="chip${v===on?' on':''}" data-act="chip" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
@@ -253,6 +277,30 @@ const ED={
   `<div class="pay"><p class="sub" style="margin:0">Receber pagamento</p>${pays.length?`<div class="hist">${pays.map(l=>`<span>${fd(l.data)} · ${brl(l.valor)}${l.forma?' · '+esc(l.forma):''}</span>`).join('')}</div>`:''}<div class="fg"><label class="fl" for="pgValor"><span>Valor (R$)</span><input id="pgValor" inputmode="decimal"></label><label class="fl" for="pgData"><span>Data</span><input id="pgData" type="date" value="${hoje()}"></label><label class="fl" for="pgForma"><span>Forma</span><select id="pgForma">${['Pix','Dinheiro','Cartão de crédito','Cartão de débito','Transferência'].map(x=>`<option>${x}</option>`).join('')}</select></label></div><button type="button" class="btn" data-act="pay">Lançar pagamento</button><p class="note">Entra no financeiro como venda recebida. Ao mudar para “Em produção”, os insumos saem do estoque.</p></div>`,ft:foot(o)}},
  compras:o=>({t:o.id?'Compra de '+fd(o.data):'Nova compra',b:F('compras',o,['data','fornecedorId'])+lines('compra',o.itens,'Insumos comprados')+F('compras',o,['frete','pago','vencimento','obs'])+`<div class="tot" id="tot"></div><p class="note">A compra soma ao estoque e atualiza o custo dos insumos e dos produtos.</p>`,ft:foot(o)})
 };
+let PFOTO=null;
+function userForm(u){const novo=!u.id,dono=u.email===DONO,eu=u.id===ME().uid;
+ const sel=(id,opts,v,dis)=>`<select id="${id}"${dis?' disabled':''}>${opts.map(([k,l])=>`<option value="${k}"${String(v)===String(k)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+ const f=(id,l,v,t='text',extra='')=>`<label class="fl" for="${id}"><span>${l}</span><input id="${id}" type="${t}" value="${esc(v??'')}"${extra}></label>`;
+ const b=`<div class="fg">${f('u_nome','Nome *',u.nome)}${f('u_email','E-mail *',u.email,'email',novo?' autocomplete="off"':' disabled')}<label class="fl" for="u_nivel"><span>Nível de acesso</span>${sel('u_nivel',Object.entries(NIVEIS),u.nivel||'vendas',dono||eu)}</label>${novo?'':`<label class="fl" for="u_ativo"><span>Situação</span>${sel('u_ativo',[['1','Ativo'],['0','Desativado']],u.ativo===false?'0':'1',dono||eu)}</label>`}${f('u_cargo','Cargo ou função',u.cargo)}${f('u_tel','Telefone / WhatsApp',u.telefone,'tel')}</div>
+ <p class="note" id="u_desc">${esc(NIVEL_DESC[u.nivel||'vendas'])}</p>${novo?'<p class="note">Ao criar, enviamos um e-mail para a pessoa definir a própria senha (confira também a caixa de spam).</p>':dono?'<p class="note">Conta principal da empresa: sempre administradora e ativa.</p>':eu?'<p class="note">Você não pode mudar o próprio nível nem se desativar.</p>':''}`;
+ const ft=`${novo?'':'<button type="button" class="btn" data-act="linkuser">Enviar link de senha</button>'}<span style="flex:1"></span><button class="btn pri" type="submit">${novo?'Criar e enviar convite':'Salvar'}</button>`;
+ CUR={col:'usuarios',id:u.id||null,o:u};modal(novo?'Novo usuário':(u.nome||u.email),b,ft)}
+async function salvarUser(){const g=id=>$('#'+id)?.value.trim()||'',u=CUR.o,btn=$('#mf button[type=submit]');
+ const nome=g('u_nome');if(!nome){toast('Informe o nome');return}
+ const dados={nome,cargo:g('u_cargo'),telefone:g('u_tel')};
+ if(!$('#u_nivel').disabled)dados.nivel=$('#u_nivel').value;
+ if($('#u_ativo')&&!$('#u_ativo').disabled)dados.ativo=$('#u_ativo').value==='1';
+ btn.disabled=true;
+ try{if(!CUR.id){const email=g('u_email').toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('E-mail inválido');btn.disabled=false;return}
+   if((S.usuarios||[]).some(x=>x.email===email)){toast('Esse e-mail já está cadastrado — edite-o na lista');btn.disabled=false;return}
+   toast('Criando usuário…');const uid=await window.AUTHAPI.criarUsuario(email);
+   await DB.collection('usuarios').doc(uid).set({...dados,email,ativo:true,criado:new Date().toISOString(),criadoPor:ME().uid});
+   try{await window.AUTHAPI.enviarLink(email)}catch{}
+   closeM();toast('Usuário criado — enviamos o e-mail para definir a senha')}
+  else{const o={...u,...dados,atualizado:new Date().toISOString()};delete o.id;await DB.collection('usuarios').doc(CUR.id).set(o);closeM();toast('Usuário salvo')}}
+ catch(e){toast(e?.message&&!e.code?e.message:errMsg(e));btn.disabled=false}}
+function fotoPerfil(file){if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Use uma imagem PNG, JPG ou WEBP');return}
+ const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(im.naturalWidth,im.naturalHeight),cv=document.createElement('canvas');cv.width=cv.height=200;cv.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,200,200);PFOTO=cv.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);cfgDirty=true;$('#pfFoto').innerHTML=avatar({...ME(),foto:PFOTO},72);toast('Foto pronta — clique em Salvar perfil')};im.onerror=()=>toast('Não foi possível ler a imagem');im.src=url}
 const DEF={
  orcamentos:()=>({data:hoje(),validadeDias:n(S.cfg.validadeDias)||15,status:'Rascunho',condicoes:'',prazo:S.cfg.prazo||'1 semana',entregaTipo:'Cliente retira',itens:[{qtd:1}]}),
  pedidos:()=>({data:hoje(),status:'Novo',itens:[{qtd:1}]}),compras:()=>({data:hoje(),pago:true,itens:[{qtd:1}]}),
@@ -263,6 +311,8 @@ function openEdit(col,id,preset={}){
  const o=id?JSON.parse(JSON.stringify(by(col,id))):{...(DEF[col]?.()||{}),...preset};
  if(col==='lancamentos'&&preset.tipo==='saida'&&!id)o.categoria='';
  CUR={col,id,o};const{t,b,ft}=ED[col](o);modal(t,b,ft);recalc();loadArtes();
+ if(col==='pedidos'&&!can('lancamentos',2))$('#mf .pay')?.remove();
+ if(!can(col,2)){$('#mf').classList.add('ro');$$('#mf input,#mf select,#mf textarea').forEach(e=>e.disabled=true);$('#mf .shh h2').insertAdjacentHTML('beforeend',' <i class="bd">somente leitura</i>')}
 }
 function openWhen(col,id,tries=12){if(by(col,id))openEdit(col,id);else if(tries>0)setTimeout(()=>openWhen(col,id,tries-1),250)}
 function modal(t,b,ft){$('#mo').innerHTML=`<form class="sh" id="mf" novalidate autocomplete="off"><div class="shh"><h2>${esc(t)}</h2><button type="button" class="x" data-act="close" aria-label="Fechar">×</button></div><div class="shb">${b}</div><div class="shf">${ft}</div></form>`;$('#mo').hidden=false;document.body.classList.add('lock');$('#mf .shb').scrollTop=0}
@@ -273,7 +323,7 @@ function closeM(){$('#mo').hidden=true;$('#mo').innerHTML='';document.body.class
 function recalc(){if(!CUR)return;const c=CUR.col,f=$('#mf')?.elements;if(!f)return;
  if(c==='orcamentos'||c==='pedidos'){let sub=0;$$('.ln[data-kind=venda] .li').forEach(r=>{const v=n(r.querySelector('[data-f=qtd]').value)*n(r.querySelector('[data-f=preco]').value);sub+=v;r.querySelector('output').textContent=v?'Total do item: '+brl(v):''});
   const t=sub-n(f.desconto.value)+n(f.frete.value);let h=`<span>Subtotal ${brl(sub)}</span><b>Total ${brl(t)}</b>`;
-  if(c==='pedidos'){const rc=CUR.id?(C.rec[CUR.id]||0):0;h+=`<span>Recebido ${brl(rc)} · falta ${brl(Math.max(0,t-rc))}</span>`;const pv=$('#pgValor');if(pv&&!pv.dataset.t)pv.value=dec(Math.max(0,t-rc))}
+  if(c==='pedidos'&&can('lancamentos',1)){const rc=CUR.id?(C.rec[CUR.id]||0):0;h+=`<span>Recebido ${brl(rc)} · falta ${brl(Math.max(0,t-rc))}</span>`;const pv=$('#pgValor');if(pv&&!pv.dataset.t)pv.value=dec(Math.max(0,t-rc))}
   $('#tot').innerHTML=h;
   if(c==='orcamentos'){const ta=f.condicoes,q=$$('.ln[data-kind=venda] [data-f=qtd]').reduce((s,x)=>s+n(x.value),0),A=S.cfg.condicoes||'50% no pedido e 50% na entrega',B=S.cfg.condicoesMenor||'100% na entrega';if(ta&&!ta.dataset.t&&(!ta.value||ta.value===A||ta.value===B))ta.value=q>=(n(S.cfg.condQtd)||3)?A:B;const en=f.endereco;if(en&&!en.value&&f.entregaTipo.value!=='Cliente retira'){const cl=by('clientes',f.clienteId.value);if(cl?.endereco)en.value=cl.endereco}}}
  if(c==='produtos'){let ci=0;$$('.ln[data-kind=comp] .li').forEach(r=>{const id=r.querySelector('select').value;const v=n(r.querySelector('[data-f=qtd]').value)*(C.cost[id]||0);ci+=v;r.querySelector('output').textContent=id?'Custo: '+brl(v):''});
@@ -282,7 +332,7 @@ function recalc(){if(!CUR)return;const c=CUR.col,f=$('#mf')?.elements;if(!f)retu
  if(c==='compras'){let t=0;$$('.ln[data-kind=compra] .li').forEach(r=>{const q=n(r.querySelector('[data-f=qtd]').value),v=n(r.querySelector('[data-f=valor]').value);t+=v;r.querySelector('output').textContent=q&&v?'Custo unitário: '+brl(v/q):''});$('#tot').innerHTML=`<b>Total ${brl(t+n(f.frete.value))}</b>`}
 }
 
-async function put(col,id,obj){if(!DB)throw{code:'offline'};const o=JSON.parse(JSON.stringify(obj));delete o.id;o.atualizado=new Date().toISOString();if(!o.criado)o.criado=o.atualizado;const ref=id?DB.collection(col).doc(id):DB.collection(col).doc();await ref.set(o);return ref.id}
+async function put(col,id,obj){if(!DB)throw{code:'offline'};const o=JSON.parse(JSON.stringify(obj));delete o.id;o.atualizado=new Date().toISOString();if(window.ME?.uid)o.atualizadoPor=window.ME.uid;if(!o.criado)o.criado=o.atualizado;const ref=id?DB.collection(col).doc(id):DB.collection(col).doc();await ref.set(o);return ref.id}
 const errMsg=e=>({'permission-denied':'Seu usuário não tem permissão para salvar.',offline:'Sem conexão com o banco de dados. Abra pelo Claude com sua conta.',invalid_argument:'Você não tem permissão para salvar aqui.',quota_exceeded:'Limite de armazenamento atingido.',resource_exhausted:'Muitas operações seguidas. Aguarde um instante.'}[e?.code]||'Não foi possível salvar. Tente de novo.');
 async function readCur(){const f=$('#mf'),c=CUR.col;let o=readForm(f,c,CUR.o);
  if(c==='orcamentos'||c==='pedidos'){const nc=f.elements.novoCliente?.value.trim();if(!o.clienteId&&nc)o.clienteId=await put('clientes',null,{nome:nc,whatsapp:f.elements.novoWhats.value.trim(),tipo:'Pessoa física'});
@@ -373,7 +423,7 @@ function exportar(k){const dt=hoje();
  if(k==='ped')return baixar(`pedidos-${dt}.csv`,csv([['Nº','Data','Cliente','Itens','Total','Recebido','Situação','Entrega'],...S.pedidos.map(p=>[pad(p.numero),fd(p.data),nome('clientes',p.clienteId),(p.itens||[]).map(i=>num(i.qtd)+'x '+i.descricao).join(' | '),total(p),C.rec[p.id]||0,p.status,p.entrega?fd(p.entrega):''])]))}
 
 /* ---------- telas ---------- */
-const NAV=[['painel','Painel'],['pedidos','Pedidos'],['orcamentos','Propostas'],['clientes','Clientes'],['produtos','Produtos e preços'],['estoque','Estoque'],['compras','Compras'],['financeiro','Financeiro'],['fornecedores','Fornecedores'],['empresa','Empresa e dados']];
+const NAV=[['painel','Painel'],['pedidos','Pedidos'],['orcamentos','Propostas'],['clientes','Clientes'],['produtos','Produtos e preços'],['estoque','Estoque'],['compras','Compras'],['financeiro','Financeiro'],['fornecedores','Fornecedores'],['empresa','Empresa e dados'],['usuarios','Usuários'],['perfil','Meu perfil']];
 const V={
 painel(){
  const m=hoje().slice(0,7),y=m.slice(0,4),M=movs(),sum=f=>M.filter(f).reduce((s,x)=>s+x.valor,0);
@@ -385,17 +435,18 @@ painel(){
  const orc=S.orcamentos.filter(o=>o.status==='Enviado'||o.status==='Rascunho');
  const ms=[5,4,3,2,1,0].map(i=>shiftM(m,-i)),vals=ms.map(k=>[sum(x=>x.tipo==='entrada'&&x.pago&&ym(x.data)===k),sum(x=>x.tipo==='saida'&&x.pago&&ym(x.data)===k)]),mx=Math.max(1,...vals.flat());
  const vazio=!COLS.some(c=>S[c].length);
- return `<section class="hero"><div><p>${MESL[+m.slice(5)-1]} de ${y}</p><h1 style="margin:6px 0 8px">${brl(ent)} em vendas recebidas</h1><p>Despesas pagas ${brl(sai)} · resultado do mês <b>${brl(ent-sai)}</b></p></div>${regSVG}<div class="mei"><div class="ml"><span>Faturamento de ${y}</span><b>${brl(fat)}</b></div><div class="meter" role="img" aria-label="${pct.toFixed(0)}% do teto do MEI"><i style="width:${pct}%"></i></div><small>${pct.toFixed(0)}% do teto do MEI de ${brl(lim)} — referência para a formalização${+y<2028?` · em ${+y+1} o teto passa a ${brl(limite(+y+1))}`:''}</small></div></section>
- ${vazio?`<div class="card" style="margin-bottom:18px"><h2>Primeiros passos</h2><ol class="steps"><li><a href="#empresa">Preencha os dados da empresa</a> (aparecem nas propostas).</li><li><a href="#estoque">Cadastre os insumos</a> — camisetas, canecas, papel, tinta.</li><li><a href="#produtos">Monte os produtos</a> e veja o custo e o preço sugerido.</li><li><a href="#clientes">Cadastre os clientes</a> ou importe da planilha.</li><li><a href="#orcamentos">Faça a primeira proposta</a> e gere o PDF.</li></ol></div>`:''}
- <div class="kpis"><a class="kpi" href="#pedidos"><small>A receber</small><b>${brl(rec)}</b></a><a class="kpi" href="#financeiro"><small>A pagar</small><b>${brl(pag)}</b></a><a class="kpi" href="#pedidos"><small>Pedidos em andamento</small><b>${ab.length}</b></a><a class="kpi" href="#orcamentos"><small>Propostas em aberto</small><b>${orc.length}</b></a></div>
+ const fin=can('lancamentos',1),heroS=`<section class="hero"><div><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1 style="margin:6px 0 8px">Olá, ${esc((ME().nome||'').split(' ')[0]||'tudo bem')}</h1><p>${ab.length} pedido(s) em andamento${low.length&&can('insumos')?` · ${low.length} insumo(s) abaixo do mínimo`:''}</p></div>${regSVG}</section>`;
+ return `${fin?`<section class="hero"><div><p>${MESL[+m.slice(5)-1]} de ${y}</p><h1 style="margin:6px 0 8px">${brl(ent)} em vendas recebidas</h1><p>Despesas pagas ${brl(sai)} · resultado do mês <b>${brl(ent-sai)}</b></p></div>${regSVG}<div class="mei"><div class="ml"><span>Faturamento de ${y}</span><b>${brl(fat)}</b></div><div class="meter" role="img" aria-label="${pct.toFixed(0)}% do teto do MEI"><i style="width:${pct}%"></i></div><small>${pct.toFixed(0)}% do teto do MEI de ${brl(lim)} — referência para a formalização${+y<2028?` · em ${+y+1} o teto passa a ${brl(limite(+y+1))}`:''}</small></div></section>`:heroS}
+ ${vazio&&isAdm()?`<div class="card" style="margin-bottom:18px"><h2>Primeiros passos</h2><ol class="steps"><li><a href="#empresa">Preencha os dados da empresa</a> (aparecem nas propostas).</li><li><a href="#estoque">Cadastre os insumos</a> — camisetas, canecas, papel, tinta.</li><li><a href="#produtos">Monte os produtos</a> e veja o custo e o preço sugerido.</li><li><a href="#clientes">Cadastre os clientes</a> ou importe da planilha.</li><li><a href="#orcamentos">Faça a primeira proposta</a> e gere o PDF.</li></ol></div>`:''}
+ <div class="kpis">${fin?`<a class="kpi" href="#pedidos"><small>A receber</small><b>${brl(rec)}</b></a><a class="kpi" href="#financeiro"><small>A pagar</small><b>${brl(pag)}</b></a>`:''}<a class="kpi" href="#pedidos"><small>Pedidos em andamento</small><b>${ab.length}</b></a>${can('orcamentos')?`<a class="kpi" href="#orcamentos"><small>Propostas em aberto</small><b>${orc.length}</b></a>`:''}</div>
  <div class="grid2"><div class="card"><h2>Próximas entregas</h2>${list(ab.slice(0,6).map(p=>row({col:'pedidos',id:p.id,t:`#${pad(p.numero)} · ${nome('clientes',p.clienteId)||'Sem cliente'}`,s:`Entrega ${fd(p.entrega)}`,r:brl(total(p)),b:p.status,bc:TONE[p.status]})),'Nenhum pedido em andamento.')}</div>
- <div class="card"><h2>Entradas e saídas</h2><div class="leg"><span><i class="ie"></i>Entradas</span><span><i class="is"></i>Saídas</span></div><div class="bars">${ms.map((k,i)=>`<div class="br"><span>${MESC[+k.slice(5)-1]}</span><div class="t"><span><i class="ie" style="width:${vals[i][0]/mx*78}%"></i><em>${brl(vals[i][0])}</em></span><span><i class="is" style="width:${vals[i][1]/mx*78}%"></i><em>${brl(vals[i][1])}</em></span></div></div>`).join('')}</div></div></div>
- <div class="grid2"><div class="card"><h2>Estoque abaixo do mínimo</h2>${list(low.map(i=>row({col:'insumos',id:i.id,t:i.nome,s:`Mínimo ${num(i.minimo)} ${esc(i.unidade||'un')}`,r:`${num(C.sal[i.id])} ${esc(i.unidade||'un')}`,b:(C.sal[i.id]||0)<=0?'Zerado':'Baixo',bc:'bad'})),'Nenhum insumo abaixo do mínimo.')}</div>
- <div class="card"><h2>Propostas aguardando</h2>${list(orc.slice(0,6).map(o=>row({col:'orcamentos',id:o.id,t:`${fmtProp(o)} · ${nome('clientes',o.clienteId)}`,s:`Válido até ${fd(addDias(o.data,n(o.validadeDias)||15))}`,r:brl(total(o)),b:o.status,bc:TONE[o.status]})),'Nenhuma proposta em aberto.')}</div></div>`},
+ ${fin?`<div class="card"><h2>Entradas e saídas</h2><div class="leg"><span><i class="ie"></i>Entradas</span><span><i class="is"></i>Saídas</span></div><div class="bars">${ms.map((k,i)=>`<div class="br"><span>${MESC[+k.slice(5)-1]}</span><div class="t"><span><i class="ie" style="width:${vals[i][0]/mx*78}%"></i><em>${brl(vals[i][0])}</em></span><span><i class="is" style="width:${vals[i][1]/mx*78}%"></i><em>${brl(vals[i][1])}</em></span></div></div>`).join('')}</div></div>`:''}</div>
+ <div class="grid2">${can('insumos')?`<div class="card"><h2>Estoque abaixo do mínimo</h2>${list(low.map(i=>row({col:'insumos',id:i.id,t:i.nome,s:`Mínimo ${num(i.minimo)} ${esc(i.unidade||'un')}`,r:`${num(C.sal[i.id])} ${esc(i.unidade||'un')}`,b:(C.sal[i.id]||0)<=0?'Zerado':'Baixo',bc:'bad'})),'Nenhum insumo abaixo do mínimo.')}</div>`:''}
+ ${can('orcamentos')?`<div class="card"><h2>Propostas aguardando</h2>${list(orc.slice(0,6).map(o=>row({col:'orcamentos',id:o.id,t:`${fmtProp(o)} · ${nome('clientes',o.clienteId)}`,s:`Válido até ${fd(addDias(o.data,n(o.validadeDias)||15))}`,r:brl(total(o)),b:o.status,bc:TONE[o.status]})),'Nenhuma proposta em aberto.')}</div>`:''}</div>`},
 pedidos(){const f=Q.pf;const ab=S.pedidos.filter(p=>!['Entregue','Cancelado'].includes(p.status));const rec=S.pedidos.reduce((s,p)=>s+saldoPed(p),0);
  const L=[...S.pedidos].filter(p=>f==='Todos'||(f==='Em aberto'?!['Entregue','Cancelado'].includes(p.status):f==='A receber'?saldoPed(p)>0:p.status===f)).filter(p=>match('ped',`${p.numero} ${pad(p.numero)} ${nome('clientes',p.clienteId)} ${(p.itens||[]).map(i=>i.descricao).join(' ')}`))
   .sort((a,b)=>f==='Em aberto'?String(a.entrega||'9').localeCompare(String(b.entrega||'9')):n(b.numero)-n(a.numero));
- return head('Pedidos',`${ab.length} em andamento · ${brl(rec)} a receber`,addBtn('pedidos','Pedido'))+chips('pf',['Em aberto','A receber',...ST_PED,'Todos'],f)+srchBox('ped','Buscar cliente, número ou item')+
+ return head('Pedidos',`${ab.length} em andamento · ${brl(rec)} a receber`,addBtn('pedidos','Pedido'))+chips('pf',['Em aberto',...(can('lancamentos',1)?['A receber']:[]),...ST_PED,'Todos'],f)+srchBox('ped','Buscar cliente, número ou item')+
  list(L.map(p=>{const sd=saldoPed(p);return row({col:'pedidos',id:p.id,t:`#${pad(p.numero)} · ${nome('clientes',p.clienteId)||'Sem cliente'}`,s:`${(p.itens||[]).map(i=>`${num(i.qtd)}x ${esc(i.descricao)}`).join(', ')}${p.entrega?` · entrega ${fd(p.entrega)}`:''}`,r:`${brl(total(p))}${sd>0?`<small>falta ${brl(sd)}</small>`:''}`,b:p.status,bc:TONE[p.status]})}),'Nenhum pedido aqui. Crie um pedido ou aprove uma proposta.')},
 orcamentos(){const f=Q.of||'Todos';const L=[...S.orcamentos].filter(o=>f==='Todos'||o.status===f).filter(o=>match('orc',`${o.numero} ${fmtProp(o)} ${nome('clientes',o.clienteId)} ${(o.itens||[]).map(i=>i.descricao).join(' ')}`)).sort((a,b)=>n(b.numero)-n(a.numero));
  const ap=S.orcamentos.filter(o=>o.status==='Aprovado').length,env=S.orcamentos.filter(o=>['Aprovado','Recusado'].includes(o.status)).length;
@@ -427,6 +478,16 @@ financeiro(){const m=Q.fm,M=movs(),inM=M.filter(x=>ym(mdate(x))===m).sort((a,b)=
  chips('ft',['Tudo','Entradas','Saídas','Pendentes'],tf)+list(L.map(r),'Nenhum lançamento neste mês.')+
  (ap.length?`<div class="card" style="margin-top:22px"><h2>Contas a pagar</h2>${list(ap.map(r),'')}</div>`:'')},
 fornecedores(){const L=[...S.fornecedores].sort(byNome);return head('Fornecedores',`${S.fornecedores.length} cadastrado(s)`,addBtn('fornecedores','Fornecedor'))+list(L.map(f=>row({col:'fornecedores',id:f.id,t:f.nome,s:[f.oque,f.whatsapp,f.contato].filter(Boolean).map(esc).join(' · ')})),'Nenhum fornecedor cadastrado.')},
+usuarios(){const L=[...(S.usuarios||[])].sort(byNome),ks=Object.keys(NIVEIS);
+ return head('Usuários',`${L.filter(u=>u.ativo!==false).length} ativo(s) · cada pessoa entra com o próprio e-mail e senha`,`<button class="btn pri" data-act="novouser">+ Usuário</button>`)+
+ list(L.map(u=>`<button class="row" data-act="edituser" data-id="${esc(u.id)}"><span class="rt" style="flex-direction:row;align-items:center;gap:12px">${avatar(u,38)}<span class="rt"><b>${esc(u.nome||u.email)}</b><small>${esc(u.email)}${u.cargo?' · '+esc(u.cargo):''}</small></span></span><span class="rr"><i class="bd ${u.ativo===false?'bad':u.nivel==='admin'?'m':'c'}">${u.ativo===false?'Desativado':esc(NIVEIS[u.nivel]||u.nivel)}</i>${u.email===DONO?'<small>conta principal</small>':''}</span></button>`),'Nenhum usuário cadastrado.')+
+ `<div class="card" style="margin-top:22px"><h2>O que cada nível pode fazer</h2><div class="scroll"><table class="perm"><thead><tr><th>Área</th>${ks.map(k=>`<th>${NIVEIS[k]}</th>`).join('')}</tr></thead><tbody>${AREAS.map(([c,l])=>`<tr><td>${l}</td>${ks.map(k=>`<td>${['—','Ver','Editar'][k==='admin'?2:(PERM[k][c]||0)]}</td>`).join('')}</tr>`).join('')}<tr><td>Usuários e empresa</td>${ks.map(k=>`<td>${k==='admin'?'Editar':'—'}</td>`).join('')}</tr></tbody></table></div><p class="note" style="margin-top:10px">Todos podem editar o próprio perfil. As permissões também valem no banco de dados, não só nas telas.</p></div>`},
+perfil(){const u=ME(),p=(k,l,t='text',ph='')=>`<label class="fl" for="p_${k}"><span>${l}</span><input id="p_${k}" data-p="${k}" type="${t}" placeholder="${ph}" value="${esc(u[k]??'')}"></label>`;
+ return head('Meu perfil','Seus dados e sua senha de acesso')+
+ `<div class="grid2"><div class="card"><div class="pf"><span id="pfFoto">${avatar({...u,foto:PFOTO??u.foto},72)}</span><div><b>${esc(u.nome||u.email)}</b><p class="note">${esc(u.email)} · ${esc(NIVEIS[u.nivel]||'')}</p><label class="btn sm" for="p_foto" style="display:inline-flex;align-items:center;margin-top:8px">Trocar foto</label><input id="p_foto" type="file" accept="image/png,image/jpeg,image/webp" hidden>${(PFOTO??u.foto)?' <button class="btn sm dan" data-act="rmfoto">Remover foto</button>':''}</div></div>
+ <div class="fg" style="margin:14px 0">${p('nome','Nome')}${p('telefone','Telefone / WhatsApp','tel')}${p('cargo','Cargo ou função','text','Ex.: Sócio, Vendas, Produção')}<label class="fl" for="p_tema"><span>Tema da tela</span><select id="p_tema" data-p="tema">${[['','Automático'],['claro','Claro'],['escuro','Escuro']].map(([v,l])=>`<option value="${v}"${(u.tema||'')===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <p class="note" style="margin-bottom:12px">E-mail e nível de acesso só podem ser alterados por um administrador.</p><button class="btn pri" data-act="saveperfil">Salvar perfil</button></div>
+ <div class="card"><h2>Alterar senha</h2><div class="fg" style="margin:12px 0;grid-template-columns:minmax(0,1fr)"><label class="fl" for="s_atual"><span>Senha atual</span><input id="s_atual" type="password" autocomplete="current-password"></label><label class="fl" for="s_nova"><span>Nova senha (mínimo 6 caracteres)</span><input id="s_nova" type="password" autocomplete="new-password"></label><label class="fl" for="s_conf"><span>Repita a nova senha</span><input id="s_conf" type="password" autocomplete="new-password"></label></div><button class="btn" data-act="senha">Alterar senha</button></div></div>`},
 empresa(){const c=S.cfg,i=(k,l,t='text',ph='')=>`<label class="fl" for="c_${k}"><span>${l}</span><input id="c_${k}" data-c="${k}" type="${t}"${t==='text'&&/taxa|margem|validade|lim|condQtd/.test(k)?' inputmode="decimal"':''} placeholder="${ph}" value="${esc(c[k]??'')}"></label>`;
  const y=+hoje().slice(0,4);const sp=SP[Q.imp];
  return head('Empresa e dados','Configurações usadas nas propostas, preços e no painel')+
@@ -441,12 +502,13 @@ empresa(){const c=S.cfg,i=(k,l,t='text',ph='')=>`<label class="fl" for="c_${k}">
 };
 
 /* ---------- render ---------- */
-const route=()=>{const h=location.hash.slice(1);return V[h]?h:'painel'};
+const route=()=>{const h=location.hash.slice(1);return V[h]&&navOK(h)?h:'painel'};
 function render(){raf=0;calc();const v=route();
- $('#sidenav').innerHTML=NAV.map(([k,l])=>`<a href="#${k}"${k===v?' class="on" aria-current="page"':''}>${l}</a>`).join('');
- $('#botnav').innerHTML=[['painel','Painel'],['pedidos','Pedidos'],['orcamentos','Propostas'],['clientes','Clientes']].map(([k,l])=>`<a href="#${k}"${k===v?' class="on"':''}><i></i>${l}</a>`).join('')+`<button data-act="mais"${['painel','pedidos','orcamentos','clientes'].includes(v)?'':' class="on"'}><i></i>Mais</button>`;
+ $('#sidenav').innerHTML=NAV.filter(([k])=>navOK(k)&&k!=='perfil').map(([k,l])=>`<a href="#${k}"${k===v?' class="on" aria-current="page"':''}>${l}</a>`).join('');
+ $('#botnav').innerHTML=[['painel','Painel'],['pedidos','Pedidos'],['orcamentos','Propostas'],['clientes','Clientes']].filter(([k])=>navOK(k)).map(([k,l])=>`<a href="#${k}"${k===v?' class="on"':''}><i></i>${l}</a>`).join('')+`<button data-act="mais"${['painel','pedidos','orcamentos','clientes'].includes(v)?'':' class="on"'}><i></i>Mais</button>`;
+ if(window.STANDALONE_APP&&window.ME){const u=ME();$$('.who').forEach(el=>el.innerHTML=`<a class="me" href="#perfil">${avatar(u,36)}<span>${esc(u.nome||u.email)}<small>${esc(NIVEIS[u.nivel]||'')}</small></span></a>`);$$('.who2').forEach(el=>el.innerHTML=avatar(u,34));const t=u.tema;if(t==='claro')document.documentElement.dataset.theme='light';else if(t==='escuro')document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme}
  $$('.sync').forEach(s=>{s.classList.toggle('on',ready&&conn==='Sincronizado');s.querySelector('span').textContent=conn});
- if(v==='empresa'&&cfgDirty)return;
+ if((v==='empresa'||v==='perfil')&&cfgDirty)return;
  const a=document.activeElement,qf=a&&a.dataset?.q,pos=qf?a.selectionStart:0;
  const warn=!DB&&conn!=='Conectando…'?`<div class="banner">Não foi possível conectar ao banco de dados. Abra este sistema pelo Claude, com a sua conta, para ver e salvar os dados.</div>`:'';
  $('#main').innerHTML=warn+V[v]();
@@ -468,12 +530,20 @@ document.addEventListener('click',async e=>{
  else if(a==='rmarte'){CUR.o.arteId='';$('#arteBox').innerHTML='<p class="note">Nenhuma arte anexada.</p>';b.remove();toast('Arte removida — lembre de salvar')}
  else if(a==='usesug'){$('#mf').elements.preco.value=dec(b.dataset.v);recalc()}
  else if(a==='copy'){const f=$('#mf');const o=readForm(f,'orcamentos',CUR.o);o.itens=readLines('venda');const txt=textoOrc(o);try{await navigator.clipboard.writeText(txt);toast('Texto copiado — cole no WhatsApp')}catch{toast('Não foi possível copiar neste aparelho')}}
- else if(a==='pdf'){const o=await saveCur(false);if(o){if(o.status==='Rascunho'){o.status='Enviado';try{await put('orcamentos',o.id,o)}catch{}}pdfOrc(o)}}
+ else if(a==='pdf'){const o=can('orcamentos',2)?await saveCur(false):CUR.o;if(o){if(o.status==='Rascunho'){o.status='Enviado';try{await put('orcamentos',o.id,o)}catch{}}pdfOrc(o)}}
  else if(a==='aprovar'){const o=await saveCur(false);if(!o)return;if(o.pedidoId&&by('pedidos',o.pedidoId)){closeM();openEdit('pedidos',o.pedidoId);return}
   try{const pid=await put('pedidos',null,{numero:nextNum('pedidos'),clienteId:o.clienteId,data:hoje(),entrega:'',status:'Novo',itens:o.itens,desconto:o.desconto,frete:o.frete,arteId:o.arteId||'',obs:[o.prazo&&'Prazo: '+o.prazo,o.obs].filter(Boolean).join('\n'),orcamentoId:o.id});await put('orcamentos',o.id,{...o,status:'Aprovado',pedidoId:pid});closeM();toast('Pedido criado');openWhen('pedidos',pid)}catch(er){toast(errMsg(er))}}
  else if(a==='pay'){const v=n($('#pgValor').value),dt=$('#pgData').value||hoje(),fm=$('#pgForma').value;if(v<=0){toast('Informe o valor recebido');return}const o=await saveCur(false);if(!o)return;
   try{await put('lancamentos',null,{tipo:'entrada',data:dt,descricao:`Pedido #${pad(o.numero)} – ${nome('clientes',o.clienteId)}`,categoria:'Venda',valor:v,pago:true,forma:fm,pedidoId:o.id});toast('Pagamento lançado');const id=o.id;closeM();setTimeout(()=>openEdit('pedidos',id),350)}catch(er){toast(errMsg(er))}}
- else if(a==='mais'){CUR=null;modal('Menu',`<div class="menu">${NAV.map(([k,l])=>`<button type="button" class="btn" data-act="go" data-v="${k}">${l}</button>`).join('')}</div>`,'')}
+ else if(a==='mais'){CUR=null;modal('Menu',`<div class="menu">${NAV.filter(([k])=>navOK(k)).map(([k,l])=>`<button type="button" class="btn" data-act="go" data-v="${k}">${l}</button>`).join('')}${window.STANDALONE_APP?'<button type="button" class="btn dan" data-sair>Sair</button>':''}</div>`,'')}
+ else if(a==='novouser')userForm({nivel:'vendas'});
+ else if(a==='edituser'){const u=(S.usuarios||[]).find(x=>x.id===b.dataset.id);if(u)userForm({...u})}
+ else if(a==='linkuser'){try{await window.AUTHAPI.enviarLink(CUR.o.email);toast('Link enviado para '+CUR.o.email)}catch(er){toast(er?.message||'Não foi possível enviar o link')}}
+ else if(a==='rmfoto'){PFOTO='';cfgDirty=true;$('#pfFoto').innerHTML=avatar({...ME(),foto:''},72);b.remove();toast('Clique em Salvar perfil para confirmar')}
+ else if(a==='saveperfil'){const d={};$$('[data-p]').forEach(el=>d[el.dataset.p]=el.value.trim());if(!d.nome){toast('Informe seu nome');return}if(PFOTO!==null)d.foto=PFOTO;b.disabled=true;
+  try{await window.AUTHAPI.salvarPerfil(d);PFOTO=null;cfgDirty=false;toast('Perfil salvo');render()}catch(er){toast(errMsg(er))}b.disabled=false}
+ else if(a==='senha'){const at=$('#s_atual').value,nv=$('#s_nova').value,cf=$('#s_conf').value;if(!at||!nv){toast('Preencha a senha atual e a nova');return}if(nv.length<6){toast('A nova senha precisa ter pelo menos 6 caracteres');return}if(nv!==cf){toast('As novas senhas não conferem');return}b.disabled=true;
+  try{await window.AUTHAPI.trocarSenha(at,nv);['s_atual','s_nova','s_conf'].forEach(id=>$('#'+id).value='');toast('Senha alterada')}catch(er){toast(er?.message||'Não foi possível alterar a senha')}b.disabled=false}
  else if(a==='go'){closeM();location.hash=b.dataset.v}
  else if(a==='chip'){Q[b.dataset.k]=b.dataset.v;render()}
  else if(a==='mes'){Q.fm=shiftM(Q.fm,+b.dataset.d);render()}
@@ -482,29 +552,34 @@ document.addEventListener('click',async e=>{
  else if(a==='exp')exportar(b.dataset.k);
  else if(a==='restore'){if(!DB){toast(errMsg({code:'offline'}));return}const fl=$('#bkFile').files[0];if(!fl){toast('Escolha o arquivo de backup (.json)');return}if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar restauração';return}restaurar(fl,b)}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(CUR)saveCur(true)});
+document.addEventListener('submit',e=>{e.preventDefault();if(!CUR)return;if(CUR.col==='usuarios')salvarUser();else saveCur(true)});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset?.q!==undefined){Q['q_'+t.dataset.q]=t.value;render();return}
- if(t.dataset?.c)cfgDirty=true;
+ if(t.dataset?.c||t.dataset?.p)cfgDirty=true;
  if(t.id==='pgValor'||t.id==='f_condicoes')t.dataset.t=1;
  if(t.closest('#mf'))recalc()});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='p_foto'){fotoPerfil(t.files[0]);t.value='';return}
+ if(t.dataset?.p)cfgDirty=true;
+ if(t.id==='u_nivel'){$('#u_desc').textContent=NIVEL_DESC[t.value]||'';return}
  if(t.id==='arteFile'){subirArte(t.files[0]);t.value='';return}
  if(t.id==='impDest'){Q.imp=t.value;const keep=cfgDirty;cfgDirty=false;render();cfgDirty=keep;return}
  if(t.matches('[data-f=produtoId]')){const p=by('produtos',t.value),r=t.closest('.li');if(p){r.querySelector('[data-f=descricao]').value=p.nome;r.querySelector('[data-f=preco]').value=p.preco?dec(p.preco):''}recalc()}
  else if(t.closest('#mf'))recalc()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mo').hidden)closeM()});
-window.addEventListener('hashchange',()=>{cfgDirty=false;closeM();render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{cfgDirty=false;PFOTO=null;closeM();render();window.scrollTo(0,0)});
 
 /* ---------- conexão ---------- */
 async function boot(){
  render();
  const tm=setTimeout(()=>{if(!ready){conn=DB?'Sem resposta do servidor':'Sem conexão';schedule()}},10000);
  const use=k=>typeof claude!=='undefined'&&claude.use?claude.use(k).catch(()=>null):Promise.resolve(null);
- const[db,dl,as]=await Promise.all([use('db'),use('downloads'),use('assets')]);DL=dl;AS=as;
+ const[db,dl,as]=await Promise.all([use('db'),use('downloads'),use('assets')]);DL=dl;AS=can('artes',2)?as:null;window.__refresh=schedule;
  if(!db){clearTimeout(tm);conn='Offline';schedule();return}
  DB=db;
- COLS.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(!s.metadata.fromCache&&got.size>=COLS.length){ready=true;clearTimeout(tm);conn='Sincronizado'}schedule()},er=>{conn=er?.code==='revoked'?'Acesso encerrado':er?.code==='permission-denied'?'Sem permissão':'Erro de conexão';clearTimeout(tm);schedule()}));
+ const MY=COLS.filter(c=>can(c,1));
+ if(window.STANDALONE_APP&&isAdm())db.collection('usuarios').onSnapshot(s=>{S.usuarios=s.docs.map(d=>({...d.data(),id:d.id}));schedule()},()=>{});
+ MY.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(!s.metadata.fromCache&&got.size>=MY.length){ready=true;clearTimeout(tm);conn='Sincronizado'}schedule()},er=>{conn=er?.code==='revoked'?'Acesso encerrado':er?.code==='permission-denied'?'Sem permissão':'Erro de conexão';clearTimeout(tm);schedule()}));
  db.doc('config/empresa').onSnapshot(s=>{S.cfg=s.exists?{...s.data()}:{};schedule()},()=>{});
 }
 window.__boot=boot;if(!window.STANDALONE_APP)boot();

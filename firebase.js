@@ -1,7 +1,7 @@
 // Liga o sistema ao Firebase: login (Authentication) e dados (Cloud Firestore).
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = s => document.querySelector(s);
@@ -15,6 +15,8 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "COLE_AQUI") {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = "pt-BR";
+const DONO = "estampasaaz@gmail.com";
 let fs;
 try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch { fs = initializeFirestore(app, {}); }
@@ -110,11 +112,75 @@ $("#lreset").addEventListener("click", async () => {
   catch { msg("Não foi possível enviar o e-mail de redefinição."); }
 });
 
+// ---- usuários e perfil ----
+const authMsg = {
+  "auth/email-already-in-use": "Esse e-mail já tem login. Se a pessoa foi desativada, reative-a na lista de usuários.",
+  "auth/invalid-email": "E-mail inválido.",
+  "auth/invalid-credential": "Senha atual incorreta.",
+  "auth/wrong-password": "Senha atual incorreta.",
+  "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+  "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos.",
+  "auth/requires-recent-login": "Por segurança, saia e entre de novo antes de trocar a senha.",
+  "auth/network-request-failed": "Sem internet. Verifique a conexão."
+};
+const falha = e => { const m = authMsg[e && e.code]; return m ? new Error(m) : e; };
+window.AUTHAPI = {
+  // Cria o login numa instância separada do Firebase, para não desconectar quem está cadastrando.
+  async criarUsuario(email) {
+    const app2 = initializeApp(firebaseConfig, "cadastro-" + Date.now());
+    const a2 = getAuth(app2);
+    try {
+      await setPersistence(a2, inMemoryPersistence);
+      const senha = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => (b % 36).toString(36)).join("") + "A1!";
+      const cred = await createUserWithEmailAndPassword(a2, email, senha);
+      await signOut(a2);
+      return cred.user.uid;
+    } catch (e) { throw falha(e); }
+    finally { deleteApp(app2).catch(() => {}); }
+  },
+  async enviarLink(email) { try { await sendPasswordResetEmail(auth, email); } catch (e) { throw falha(e); } },
+  async salvarPerfil(d) {
+    const permitido = ["nome", "telefone", "cargo", "foto", "tema"], o = { atualizado: new Date().toISOString() };
+    permitido.forEach(k => { if (k in d) o[k] = d[k]; });
+    try { await updateDoc(doc(fs, "usuarios", auth.currentUser.uid), o); } catch (e) { throw { code: code(e), message: e.message }; }
+  },
+  async trocarSenha(atual, nova) {
+    try {
+      const u = auth.currentUser;
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, atual));
+      await updatePassword(u, nova);
+    } catch (e) { throw falha(e); }
+  }
+};
+
+const avisoLogin = t => { try { sessionStorage.setItem("aviso", t); } catch {} };
+try { const t = sessionStorage.getItem("aviso"); if (t) { msg(t); sessionStorage.removeItem("aviso"); } } catch {}
+
 let iniciado = false;
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   if (!user) { if (iniciado) location.reload(); document.body.classList.add("off"); return; }
+  const ref = doc(fs, "usuarios", user.uid);
+  let s;
+  try { s = await getDoc(ref); } catch { s = null; }
+  if (!s || !s.exists()) {
+    if ((user.email || "").toLowerCase() === DONO) {
+      await setDoc(ref, { nome: "Estampas de A a Z", email: DONO, nivel: "admin", ativo: true, criado: new Date().toISOString() });
+      s = await getDoc(ref);
+    } else {
+      msg("Seu acesso ainda não foi liberado. Fale com o administrador.");
+      await signOut(auth); return;
+    }
+  }
+  if (s.data().ativo === false) { msg("Este usuário está desativado. Fale com o administrador."); await signOut(auth); return; }
+  window.ME = { uid: user.uid, ...s.data(), email: user.email };
   document.body.classList.remove("off");
-  document.querySelectorAll(".who").forEach(el => el.textContent = user.email);
+  onSnapshot(ref, d => {
+    if (!d.exists() || d.data().ativo === false) { avisoLogin("Seu acesso foi desativado."); signOut(auth); return; }
+    const antes = window.ME.nivel;
+    window.ME = { uid: user.uid, ...d.data(), email: user.email };
+    if (iniciado && antes !== window.ME.nivel) location.reload();
+    else if (window.__refresh) window.__refresh();
+  }, () => {});
   if (iniciado) return;
   iniciado = true;
   window.claude = { use: async k => ({ db, downloads, assets })[k] || null };
