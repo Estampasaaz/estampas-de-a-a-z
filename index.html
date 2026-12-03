@@ -123,8 +123,9 @@ header.top .sair{margin:0;border-color:var(--ln);color:var(--ink)}
 .pf{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
 table.perm{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}table.perm th,table.perm td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}table.perm th{color:var(--mu);font-weight:600}
 .ro .shf .btn.pri,.ro [data-act=addline],.ro [data-act=rmline],.ro [data-act=del],.ro [data-act=aprovar],.ro [data-act=rmarte],.ro label[for=arteFile],.ro [data-act=usesug]{display:none!important}
+.ver{margin:26px 0 0;font-size:13px;color:var(--mu);text-align:center}.ver b{font-weight:600}
 </style></head><body class="off">
-<div id="login"><form id="lf" class="lcard" novalidate><img src="logo.png" alt="" class="llogo"><h1>Estampas de A a Z</h1><p class="mu">Sistema de gestão</p><label class="fl" for="le"><span>E-mail</span><input id="le" type="email" autocomplete="username" required></label><label class="fl" for="lp"><span>Senha</span><input id="lp" type="password" autocomplete="current-password" required></label><p id="lmsg" class="lmsg" role="alert"></p><button class="btn pri" type="submit">Entrar</button><button class="btn" type="button" id="lreset">Esqueci a senha</button></form></div>
+<div id="login"><form id="lf" class="lcard" novalidate><img src="logo.png" alt="" class="llogo"><h1>Estampas de A a Z</h1><p class="mu">Sistema de gestão · <span id="lver"></span></p><label class="fl" for="le"><span>E-mail</span><input id="le" type="email" autocomplete="username" required></label><label class="fl" for="lp"><span>Senha</span><input id="lp" type="password" autocomplete="current-password" required></label><p id="lmsg" class="lmsg" role="alert"></p><button class="btn pri" type="submit">Entrar</button><button class="btn" type="button" id="lreset">Esqueci a senha</button></form></div>
 <div class="app">
 <aside id="side"><div class="brand"><img class="logo" src="logo.png" alt=""><span>Estampas<br>de A a Z</span></div><nav id="sidenav"></nav><div class="sync" id="sync1"><i></i><span>Conectando…</span></div><div class="who"></div><button class="btn sm sair" data-sair>Sair</button></aside>
 <div>
@@ -159,6 +160,8 @@ const COLS=['clientes','produtos','insumos','fornecedores','orcamentos','pedidos
 const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
+/* Versão do sistema: atualizar a cada publicação (histórico em CHANGELOG.md) */
+const VERSAO='1.3.0',VERSAO_DATA='03/12/2026';
 const DONO='estampasaaz@gmail.com';
 const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
 const NIVEL_DESC={admin:'Tudo, inclusive usuários e dados da empresa',gestor:'Tudo, menos usuários e dados da empresa',vendas:'Clientes, propostas e pedidos; vê produtos e estoque',producao:'Pedidos, estoque, compras e fornecedores; vê clientes e produtos',consulta:'Vê tudo, sem alterar nada'};
@@ -442,7 +445,7 @@ painel(){
  <div class="grid2"><div class="card"><h2>Próximas entregas</h2>${list(ab.slice(0,6).map(p=>row({col:'pedidos',id:p.id,t:`#${pad(p.numero)} · ${nome('clientes',p.clienteId)||'Sem cliente'}`,s:`Entrega ${fd(p.entrega)}`,r:brl(total(p)),b:p.status,bc:TONE[p.status]})),'Nenhum pedido em andamento.')}</div>
  ${fin?`<div class="card"><h2>Entradas e saídas</h2><div class="leg"><span><i class="ie"></i>Entradas</span><span><i class="is"></i>Saídas</span></div><div class="bars">${ms.map((k,i)=>`<div class="br"><span>${MESC[+k.slice(5)-1]}</span><div class="t"><span><i class="ie" style="width:${vals[i][0]/mx*78}%"></i><em>${brl(vals[i][0])}</em></span><span><i class="is" style="width:${vals[i][1]/mx*78}%"></i><em>${brl(vals[i][1])}</em></span></div></div>`).join('')}</div></div>`:''}</div>
  <div class="grid2">${can('insumos')?`<div class="card"><h2>Estoque abaixo do mínimo</h2>${list(low.map(i=>row({col:'insumos',id:i.id,t:i.nome,s:`Mínimo ${num(i.minimo)} ${esc(i.unidade||'un')}`,r:`${num(C.sal[i.id])} ${esc(i.unidade||'un')}`,b:(C.sal[i.id]||0)<=0?'Zerado':'Baixo',bc:'bad'})),'Nenhum insumo abaixo do mínimo.')}</div>`:''}
- ${can('orcamentos')?`<div class="card"><h2>Propostas aguardando</h2>${list(orc.slice(0,6).map(o=>row({col:'orcamentos',id:o.id,t:`${fmtProp(o)} · ${nome('clientes',o.clienteId)}`,s:`Válido até ${fd(addDias(o.data,n(o.validadeDias)||15))}`,r:brl(total(o)),b:o.status,bc:TONE[o.status]})),'Nenhuma proposta em aberto.')}</div>`:''}</div>`},
+ ${can('orcamentos')?`<div class="card"><h2>Propostas aguardando</h2>${list(orc.slice(0,6).map(o=>row({col:'orcamentos',id:o.id,t:`${fmtProp(o)} · ${nome('clientes',o.clienteId)}`,s:`Válido até ${fd(addDias(o.data,n(o.validadeDias)||15))}`,r:brl(total(o)),b:o.status,bc:TONE[o.status]})),'Nenhuma proposta em aberto.')}</div>`:''}</div><p class="ver">Estampas de A a Z · Sistema de gestão <b>versão ${VERSAO}</b> · atualizado em ${VERSAO_DATA}</p>`},
 pedidos(){const f=Q.pf;const ab=S.pedidos.filter(p=>!['Entregue','Cancelado'].includes(p.status));const rec=S.pedidos.reduce((s,p)=>s+saldoPed(p),0);
  const L=[...S.pedidos].filter(p=>f==='Todos'||(f==='Em aberto'?!['Entregue','Cancelado'].includes(p.status):f==='A receber'?saldoPed(p)>0:p.status===f)).filter(p=>match('ped',`${p.numero} ${pad(p.numero)} ${nome('clientes',p.clienteId)} ${(p.itens||[]).map(i=>i.descricao).join(' ')}`))
   .sort((a,b)=>f==='Em aberto'?String(a.entrega||'9').localeCompare(String(b.entrega||'9')):n(b.numero)-n(a.numero));
@@ -582,6 +585,7 @@ async function boot(){
  MY.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));got.add(c);if(!s.metadata.fromCache&&got.size>=MY.length){ready=true;clearTimeout(tm);conn='Sincronizado'}schedule()},er=>{conn=er?.code==='revoked'?'Acesso encerrado':er?.code==='permission-denied'?'Sem permissão':'Erro de conexão';clearTimeout(tm);schedule()}));
  db.doc('config/empresa').onSnapshot(s=>{S.cfg=s.exists?{...s.data()}:{};schedule()},()=>{});
 }
+document.querySelectorAll('#lver').forEach(e=>e.textContent='versão '+VERSAO);
 window.__boot=boot;if(!window.STANDALONE_APP)boot();
 }
 </script>
