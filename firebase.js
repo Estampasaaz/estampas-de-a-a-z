@@ -77,22 +77,26 @@ async function comprimir(blob) {
   return out;
 }
 const assets = {
-  upload: async blob => {
+  // options.colecao: "artes" (padrão, artes de clientes) ou "fotos" (fotos do catálogo)
+  upload: async (blob, options) => {
+    const col = options && options.colecao === "fotos" ? "fotos" : "artes";
     const d = await comprimir(blob);
-    const ref = doc(collection(fs, "artes"));
+    const ref = doc(collection(fs, col));
     try { await setDoc(ref, { data: d, criado: new Date().toISOString() }); }
     catch (e) { throw { code: code(e) === "permission-denied" ? "upstream_auth" : "upstream_error", message: e.message }; }
-    arteCache[ref.id] = d;
+    arteCache[col + "/" + ref.id] = d;
     return { id: ref.id, url: d, sizeBytes: d.length, contentType: "image/jpeg" };
   }
 };
-window.ARTE = async id => {
-  if (arteCache[id]) return arteCache[id];
-  const s = await getDoc(doc(fs, "artes", id));
+window.IMG = async (col, id) => {
+  const k = col + "/" + id;
+  if (arteCache[k]) return arteCache[k];
+  const s = await getDoc(doc(fs, col, id));
   const d = s.exists() ? s.data().data : null;
-  if (d) arteCache[id] = d;
+  if (d) arteCache[k] = d;
   return d;
 };
+window.ARTE = id => window.IMG("artes", id);
 
 // ---- login ----
 $("#lf").addEventListener("submit", async e => {
@@ -140,7 +144,7 @@ window.AUTHAPI = {
   },
   async enviarLink(email) { try { await sendPasswordResetEmail(auth, email); } catch (e) { throw falha(e); } },
   async salvarPerfil(d) {
-    const permitido = ["nome", "telefone", "cargo", "foto", "tema"], o = { atualizado: new Date().toISOString() };
+    const permitido = ["nome", "telefone", "cargo", "foto", "tema", "menu"], o = { atualizado: new Date().toISOString() };
     permitido.forEach(k => { if (k in d) o[k] = d[k]; });
     try { await updateDoc(doc(fs, "usuarios", auth.currentUser.uid), o); } catch (e) { throw { code: code(e), message: e.message }; }
   },

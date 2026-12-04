@@ -2,6 +2,10 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.4.0 — 03/12/2026
+- **Catálogo**: produtos com até 8 fotos, frase curta, descrição completa, materiais, medidas, cores, prazo de produção, pedido mínimo e cuidados. Botão para copiar o texto e mandar pelo WhatsApp.
+- **Ordem do menu**: cada usuário organiza o menu do seu jeito em Meu perfil (link “Organizar menu”). No celular, os 4 primeiros vão para a barra de baixo.
+
 ## 1.3.0 — 03/12/2026
 - Versão do sistema exibida no Painel e na tela de login.
 

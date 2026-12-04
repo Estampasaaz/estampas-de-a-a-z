@@ -15,10 +15,10 @@ service cloud.firestore {
     // 0 = sem acesso, 1 = ver, 2 = editar (o mesmo quadro está no index.html, constante PERM)
     function tabela() {
       return {
-        'gestor':   {'clientes': 2, 'orcamentos': 2, 'pedidos': 2, 'produtos': 2, 'insumos': 2, 'compras': 2, 'fornecedores': 2, 'lancamentos': 2, 'artes': 2},
-        'vendas':   {'clientes': 2, 'orcamentos': 2, 'pedidos': 2, 'produtos': 1, 'insumos': 1, 'compras': 0, 'fornecedores': 0, 'lancamentos': 0, 'artes': 2},
-        'producao': {'clientes': 1, 'orcamentos': 0, 'pedidos': 2, 'produtos': 1, 'insumos': 2, 'compras': 2, 'fornecedores': 2, 'lancamentos': 0, 'artes': 1},
-        'consulta': {'clientes': 1, 'orcamentos': 1, 'pedidos': 1, 'produtos': 1, 'insumos': 1, 'compras': 1, 'fornecedores': 1, 'lancamentos': 1, 'artes': 1}
+        'gestor':   {'clientes': 2, 'orcamentos': 2, 'pedidos': 2, 'produtos': 2, 'insumos': 2, 'compras': 2, 'fornecedores': 2, 'lancamentos': 2, 'artes': 2, 'fotos': 2},
+        'vendas':   {'clientes': 2, 'orcamentos': 2, 'pedidos': 2, 'produtos': 1, 'insumos': 1, 'compras': 0, 'fornecedores': 0, 'lancamentos': 0, 'artes': 2, 'fotos': 1},
+        'producao': {'clientes': 1, 'orcamentos': 0, 'pedidos': 2, 'produtos': 1, 'insumos': 2, 'compras': 2, 'fornecedores': 2, 'lancamentos': 0, 'artes': 1, 'fotos': 1},
+        'consulta': {'clientes': 1, 'orcamentos': 1, 'pedidos': 1, 'produtos': 1, 'insumos': 1, 'compras': 1, 'fornecedores': 1, 'lancamentos': 1, 'artes': 1, 'fotos': 1}
       };
     }
     function acesso(col) {
@@ -31,7 +31,7 @@ service cloud.firestore {
       // Cada pessoa altera só os próprios dados pessoais; nível e situação, só o administrador.
       allow update: if admin()
         || (logado() && request.auth.uid == uid && ativo()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone', 'cargo', 'foto', 'tema', 'atualizado']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone', 'cargo', 'foto', 'tema', 'menu', 'atualizado']));
     }
 
     match /config/{docId} {
