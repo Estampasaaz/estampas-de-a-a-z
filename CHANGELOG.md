@@ -2,6 +2,12 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.6.0 — 05/12/2026
+- **Contas a receber com vencimento**: cada pedido é dividido em parcelas pela condição de pagamento (ex.: “50% no pedido e 50% na entrega” vira sinal na data do pedido e restante na data de entrega). O pedido mostra cada parcela como paga, a vencer ou vencida, e o campo de pagamento já vem com o valor da próxima parcela.
+- Painel: card **Contas a receber** (pela data de vencimento) e indicador de **recebimentos vencidos**. Financeiro: lista completa de contas a receber. Em Pedidos, o filtro “A receber” fica em ordem de vencimento.
+- **Lucro por pedido**: o pedido mostra o custo estimado (insumos, mão de obra e outros custos dos produtos, mais a taxa de cartão) e o lucro em reais e em %. Itens sem produto cadastrado aparecem avisados, sem custo. O Painel mostra o lucro estimado dos pedidos do mês.
+- **Aniversariantes da semana** no Painel, com botão **Mandar parabéns** pelo WhatsApp; na lista de Clientes, quem faz aniversário nos próximos 7 dias ganha um selo 🎂.
+
 ## 1.5.1 — 05/12/2026
 Correções:
 - Proposta com “Entrega no endereço do cliente”: o endereço do cliente volta a ser preenchido sozinho.

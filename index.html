@@ -189,6 +189,10 @@ nav.bot a,nav.bot button{gap:2px;padding-top:6px}nav.bot i{display:none}nav.bot 
 .chips.wrap{flex-wrap:wrap;overflow:visible;padding:0}
 .okcli{color:var(--ok)}
 .wa2{background:#25d366!important;border-color:#25d366!important;color:#fff!important}
+/* ---- 1.6.0 ---- */
+.lk{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;flex:1}
+.parc{display:grid;gap:2px;justify-items:end;font-size:14px}.parc .vc{color:var(--bad);font-weight:600}.parc .pg{color:var(--ok)}
+.luc{font-size:14px}
 </style></head><body class="off">
 <div id="login"><form id="lf" class="lcard" novalidate><img src="logo.png" alt="" class="llogo"><h1>Estampas de A a Z</h1><p class="mu">Sistema de gestão · <span id="lver"></span></p><label class="fl" for="le"><span>E-mail</span><input id="le" type="email" autocomplete="username" required></label><label class="fl" for="lp"><span>Senha</span><input id="lp" type="password" autocomplete="current-password" required></label><p id="lmsg" class="lmsg" role="alert"></p><button class="btn pri" type="submit">Entrar</button><button class="btn" type="button" id="lreset">Esqueci a senha</button></form></div>
 <div class="app">
@@ -227,7 +231,7 @@ const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
 /* Versão do sistema: atualizar a cada publicação (histórico em CHANGELOG.md) */
-const VERSAO='1.5.1',VERSAO_DATA='05/12/2026';
+const VERSAO='1.6.0',VERSAO_DATA='05/12/2026';
 const DONO='estampasaaz@gmail.com';
 const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
 const NIVEL_DESC={admin:'Tudo, inclusive usuários e dados da empresa',gestor:'Tudo, menos usuários e dados da empresa',vendas:'Clientes, propostas e pedidos; vê produtos e estoque',producao:'Pedidos, estoque, compras e fornecedores; vê clientes e produtos',consulta:'Vê tudo, sem alterar nada'};
@@ -278,6 +282,27 @@ function calc(){
 }
 const custoProd=p=>(p.comp||[]).reduce((s,c)=>s+n(c.qtd)*(C.cost[c.insumoId]||0),0)+n(p.maoObra)+n(p.outros);
 const saldoPed=p=>p.status==='Cancelado'||!can('lancamentos',1)?0:Math.max(0,total(p)-(C.rec[p.id]||0));
+/* ---- 1.6.0: lucro, contas a receber e aniversários ---- */
+const custoItem=it=>{const p=by('produtos',it.produtoId);if(p)return custoProd(p);return (it.comp||[]).reduce((s,c)=>s+n(c.qtd)*(C.cost[c.insumoId]||0),0)};
+const lucroPed=p=>{const its=p.itens||[],custo=its.reduce((s,it)=>s+n(it.qtd)*custoItem(it),0),receita=subtotal(p)-n(p.desconto),tx=receita*n(S.cfg.taxa)/100,lucro=receita-custo-tx;
+ return{custo,receita,lucro,pct:receita>0?lucro/receita*100:0,semCusto:its.filter(it=>!by('produtos',it.produtoId)&&!(it.comp||[]).length).length}};
+const r2=v=>Math.round(v*100)/100;
+/* parcelas pela condição de pagamento: "50% no pedido e 50% na entrega", "100% na entrega", "à vista"… */
+const parcelas=p=>{const t=r2(total(p)),c=norm(p.condicoes),dp=p.data||hoje(),de=p.entrega||dp;
+ const m=c.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:no|na|do|de|como)?\s*(?:pedido|sinal|entrada|fechamento|aprovacao|inicio|ato)/);
+ if(m&&n(m[1])>0&&n(m[1])<100){const a=r2(t*n(m[1])/100);return[{l:`Sinal (${num(m[1])}%)`,v:a,d:dp},{l:'Restante na entrega',v:r2(t-a),d:de}]}
+ if((m&&n(m[1])>=100)||/a vista|antecipad|pago no pedido/.test(c))return[{l:'Pagamento no pedido',v:t,d:dp}];
+ return[{l:'Pagamento na entrega',v:t,d:de}]};
+const receber=p=>{if(p.status==='Cancelado')return null;let r=C.rec[p.id]||0;
+ const ps=parcelas(p).map(x=>{const pg=Math.min(x.v,r);r=r2(r-pg);return{...x,pago:pg,falta:r2(x.v-pg)}}),ab=ps.filter(x=>x.falta>0.004);
+ return{ps,prox:ab[0]||null,falta:r2(ab.reduce((s,x)=>s+x.falta,0)),vencido:r2(ab.filter(x=>x.d<hoje()).reduce((s,x)=>s+x.falta,0))}};
+const aReceber=()=>can('lancamentos',1)?S.pedidos.map(p=>({p,r:receber(p)})).filter(x=>x.r&&x.r.falta>0).sort((a,b)=>String(a.r.prox.d).localeCompare(String(b.r.prox.d))):[];
+const vencBadge=d=>d<hoje()?['Vencido','bad']:d===hoje()?['Vence hoje','y']:['Vence '+fd(d).slice(0,5),''];
+const rowRec=({p,r})=>{const[b,bc]=vencBadge(r.prox.d);return row({col:'pedidos',id:p.id,t:`#${pad(p.numero)} · ${nome('clientes',p.clienteId)||'Sem cliente'}`,s:`${esc(r.prox.l)} · ${fd(r.prox.d)}`,r:brl(r.falta),b,bc})};
+const aniv=(dias=7)=>{const h=hoje(),y=+h.slice(0,4);return S.clientes.filter(c=>/^\d{4}-\d{2}-\d{2}/.test(c.aniversario||'')).map(c=>{let md=c.aniversario.slice(5,10);if(md==='02-29')md='02-28';let d=`${y}-${md}`;if(d<h)d=`${y+1}-${md}`;
+ return{c,d,dias:Math.round((new Date(d+'T12:00')-new Date(h+'T12:00'))/864e5)}}).filter(x=>x.dias<=dias).sort((a,b)=>a.dias-b.dias)};
+const anivTxt=x=>x.dias===0?'Hoje! 🎂':x.dias===1?'Amanhã':`${['dom','seg','ter','qua','qui','sex','sáb'][new Date(x.d+'T12:00').getDay()]}, ${fd(x.d).slice(0,5)}`;
+const msgAniv=c=>`Feliz aniversário, ${String(c.nome||'').trim().split(/\s+/)[0]}! 🎉\nA equipe da ${S.cfg.nome||'Estampas de A a Z'} deseja um novo ano cheio de alegria, saúde e sonhos realizados. Conte com a gente para estampar os seus momentos especiais! 💙`;
 const movs=()=>[...S.lancamentos.map(l=>({id:l.id,src:'lancamentos',tipo:l.tipo==='saida'?'saida':'entrada',data:l.data,venc:l.vencimento,cat:l.categoria||'',desc:l.descricao||'',valor:n(l.valor),pago:l.pago!==false})),
  ...S.compras.map(c=>({id:c.id,src:'compras',tipo:'saida',data:c.data,venc:c.vencimento,cat:'Compra de insumos',desc:nome('fornecedores',c.fornecedorId)||'Compra de insumos',valor:totCompra(c),pago:c.pago!==false}))];
 const mdate=x=>x.pago?x.data:(x.venc||x.data);
@@ -440,7 +465,11 @@ window.addEventListener('popstate',()=>{if(!$('#mo').hidden){MH=false;closeM(tru
 function recalc(){if(!CUR)return;const c=CUR.col,f=$('#mf')?.elements;if(!f)return;
  if(c==='orcamentos'||c==='pedidos'){let sub=0;$$('.ln[data-kind=venda] .li').forEach(r=>{const v=n(r.querySelector('[data-f=qtd]').value)*n(r.querySelector('[data-f=preco]').value);sub+=v;r.querySelector('output').textContent=v?'Total do item: '+brl(v):''});
   const t=sub-n(f.desconto.value)+n(f.frete.value);let h=`<span>Subtotal ${brl(sub)}</span><b>Total ${brl(t)}</b>`;
-  if(c==='pedidos'&&can('lancamentos',1)){const rc=CUR.id?(C.rec[CUR.id]||0):0;h+=`<span>Recebido ${brl(rc)} · falta ${brl(Math.max(0,t-rc))}</span>`;const pv=$('#pgValor');if(pv&&!pv.dataset.t)pv.value=dec(Math.max(0,t-rc))}
+  if(c==='pedidos'&&can('lancamentos',1)){const rc=CUR.id?(C.rec[CUR.id]||0):0;h+=`<span>Recebido ${brl(rc)} · falta ${brl(Math.max(0,t-rc))}</span>`;
+   const tmp={...CUR.o,id:CUR.id,data:f.data.value,entrega:f.entrega.value,condicoes:f.condicoes?.value||'',desconto:n(f.desconto.value),frete:n(f.frete.value),status:f.status.value,itens:readLines('venda')},rr=receber(tmp);
+   if(rr&&t>0)h+=`<div class="parc">${rr.ps.map(x=>`<span>${esc(x.l)}: ${brl(x.v)} · ${fd(x.d)} · ${x.falta<=0.004?'<b class="pg">pago</b>':`<b class="${x.d<hoje()?'vc':''}">${x.d<hoje()?'vencido · ':''}falta ${brl(x.falta)}</b>`}</span>`).join('')}</div>`;
+   if(can('produtos',1)&&tmp.itens.length){const L=lucroPed(tmp);h+=`<span class="luc">Custo estimado ${brl(L.custo)} · lucro <b class="${L.lucro<0?'neg':'pos'}">${brl(L.lucro)} (${num(L.pct)}%)</b>${L.semCusto?` · ${L.semCusto} item(ns) sem produto cadastrado, sem custo`:''}</span>`}
+   const pv=$('#pgValor');if(pv&&!pv.dataset.t)pv.value=dec(rr?.prox?rr.prox.falta:Math.max(0,t-rc))}
   $('#tot').innerHTML=h;
   if(c==='orcamentos'){const ta=f.condicoes,q=$$('.ln[data-kind=venda] [data-f=qtd]').reduce((s,x)=>s+n(x.value),0),A=S.cfg.condicoes||'50% no pedido e 50% na entrega',B=S.cfg.condicoesMenor||'100% na entrega';if(ta&&!ta.dataset.t&&(!ta.value||ta.value===A||ta.value===B))ta.value=q>=(n(S.cfg.condQtd)||3)?A:B}
   const en=f.endereco;if(en&&!en.value&&f.entregaTipo&&f.entregaTipo.value!=='Cliente retira'){const cl=findCli(f.cliNome?.value);if(cl?.endereco)en.value=cl.endereco}}
@@ -553,27 +582,30 @@ painel(){
  const orc=S.orcamentos.filter(o=>o.status==='Enviado'||o.status==='Rascunho');
  const ms=[5,4,3,2,1,0].map(i=>shiftM(m,-i)),vals=ms.map(k=>[sum(x=>x.tipo==='entrada'&&x.pago&&ym(x.data)===k),sum(x=>x.tipo==='saida'&&x.pago&&ym(x.data)===k)]),mx=Math.max(1,...vals.flat());
  const vazio=!COLS.some(c=>S[c].length);
+ const AR=aReceber(),venc=AR.reduce((s,x)=>s+x.r.vencido,0),AN=can('clientes')?aniv(7):[];
+ const pm=S.pedidos.filter(p=>p.status!=='Cancelado'&&ym(p.data)===m),LM=pm.reduce((s,p)=>s+lucroPed(p).lucro,0),RM=pm.reduce((s,p)=>s+lucroPed(p).receita,0),SC=pm.reduce((s,p)=>s+lucroPed(p).semCusto,0);
  const fin=can('lancamentos',1),heroS=`<section class="hero"><div><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1 style="margin:6px 0 8px">Olá, ${esc((ME().nome||'').split(' ')[0]||'tudo bem')}</h1><p>${ab.length} pedido(s) em andamento${low.length&&can('insumos')?` · ${low.length} insumo(s) abaixo do mínimo`:''}</p></div>${regSVG}</section>`;
  return `${fin?`<section class="hero"><div><p>${MESL[+m.slice(5)-1]} de ${y}</p><h1 style="margin:6px 0 8px">${brl(ent)} em vendas recebidas</h1><p>Despesas pagas ${brl(sai)} · resultado do mês <b>${brl(ent-sai)}</b></p></div>${regSVG}<div class="mei"><div class="ml"><span>Faturamento de ${y}</span><b>${brl(fat)}</b></div><div class="meter" role="img" aria-label="${pct.toFixed(0)}% do teto do MEI"><i style="width:${pct}%"></i></div><small>${pct.toFixed(0)}% do teto do MEI de ${brl(lim)} — referência para a formalização${+y<2028?` · em ${+y+1} o teto passa a ${brl(limite(+y+1))}`:''}</small></div></section>`:heroS}
  ${vazio&&isAdm()?`<div class="card" style="margin-bottom:18px"><h2>Primeiros passos</h2><ol class="steps"><li><a href="#empresa">Preencha os dados da empresa</a> (aparecem nas propostas).</li><li><a href="#estoque">Cadastre os insumos</a> — camisetas, canecas, papel, tinta.</li><li><a href="#produtos">Monte os produtos</a> e veja o custo e o preço sugerido.</li><li><a href="#clientes">Cadastre os clientes</a> ou importe da planilha.</li><li><a href="#orcamentos">Faça a primeira proposta</a> e gere o PDF.</li></ol></div>`:''}
- <div class="kpis">${fin?`<a class="kpi" href="#pedidos"><small>A receber</small><b>${brl(rec)}</b></a><a class="kpi" href="#financeiro"><small>A pagar</small><b>${brl(pag)}</b></a>`:''}<a class="kpi" href="#pedidos"><small>Pedidos em andamento</small><b>${ab.length}</b></a>${can('orcamentos')?`<a class="kpi" href="#orcamentos"><small>Propostas em aberto</small><b>${orc.length}</b></a>`:''}</div>
+ <div class="kpis">${fin?`<a class="kpi" href="#pedidos"><small>A receber</small><b>${brl(rec)}</b></a><a class="kpi" href="#financeiro"><small>A pagar</small><b>${brl(pag)}</b></a>${venc?`<a class="kpi" href="#financeiro"><small>Recebimentos vencidos</small><b class="neg">${brl(venc)}</b></a>`:''}${can('produtos')&&pm.length?`<a class="kpi" href="#pedidos"><small>Lucro estimado dos pedidos do mês</small><b class="${LM<0?'neg':''}">${brl(LM)}${RM>0?` <small>(${num(LM/RM*100)}%)</small>`:''}</b>${SC?`<small>${SC} item(ns) sem custo cadastrado</small>`:''}</a>`:''}`:''}<a class="kpi" href="#pedidos"><small>Pedidos em andamento</small><b>${ab.length}</b></a>${can('orcamentos')?`<a class="kpi" href="#orcamentos"><small>Propostas em aberto</small><b>${orc.length}</b></a>`:''}</div>
  <div class="grid2"><div class="card"><h2>Próximas entregas</h2>${list(ab.slice(0,6).map(p=>row({col:'pedidos',id:p.id,t:`#${pad(p.numero)} · ${nome('clientes',p.clienteId)||'Sem cliente'}`,s:`Entrega ${fd(p.entrega)}`,r:brl(total(p)),b:p.status,bc:TONE[p.status]})),'Nenhum pedido em andamento.')}</div>
  ${fin?`<div class="card"><h2>Entradas e saídas</h2><div class="leg"><span><i class="ie"></i>Entradas</span><span><i class="is"></i>Saídas</span></div><div class="bars">${ms.map((k,i)=>`<div class="br"><span>${MESC[+k.slice(5)-1]}</span><div class="t"><span><i class="ie" style="width:${vals[i][0]/mx*78}%"></i><em>${brl(vals[i][0])}</em></span><span><i class="is" style="width:${vals[i][1]/mx*78}%"></i><em>${brl(vals[i][1])}</em></span></div></div>`).join('')}</div></div>`:''}</div>
+ ${(fin&&AR.length)||AN.length?`<div class="grid2">${fin&&AR.length?`<div class="card"><h2>Contas a receber</h2>${list(AR.slice(0,6).map(rowRec),'')}${AR.length>6?`<p class="note" style="padding:8px 4px"><a href="#financeiro">Ver todas (${AR.length})</a></p>`:''}</div>`:''}${AN.length?`<div class="card"><h2>Aniversariantes da semana</h2><div class="lst">${AN.map(x=>`<div class="row" style="cursor:default"><button type="button" class="rt lk" data-act="edit" data-col="clientes" data-id="${esc(x.c.id)}"><b>${esc(x.c.nome)}</b><small>${anivTxt(x)}</small></button><span class="rr">${waNum(x.c.whatsapp)?`<button type="button" class="btn sm wa2" data-act="waniv" data-id="${esc(x.c.id)}">Mandar parabéns</button>`:'<small>sem WhatsApp</small>'}</span></div>`).join('')}</div></div>`:''}</div>`:''}
  <div class="grid2">${can('insumos')?`<div class="card"><h2>Estoque abaixo do mínimo</h2>${list(low.map(i=>row({col:'insumos',id:i.id,t:i.nome,s:`Mínimo ${num(i.minimo)} ${esc(i.unidade||'un')}`,r:`${num(C.sal[i.id])} ${esc(i.unidade||'un')}`,b:(C.sal[i.id]||0)<=0?'Zerado':'Baixo',bc:'bad'})),'Nenhum insumo abaixo do mínimo.')}</div>`:''}
  ${can('orcamentos')?`<div class="card"><h2>Propostas aguardando</h2>${list(orc.slice(0,6).map(o=>row({col:'orcamentos',id:o.id,t:`${fmtProp(o)} · ${nome('clientes',o.clienteId)}`,s:`Válido até ${fd(addDias(o.data,n(o.validadeDias)||15))}`,r:brl(total(o)),b:o.status,bc:TONE[o.status]})),'Nenhuma proposta em aberto.')}</div>`:''}</div><p class="ver">Estampas de A a Z · Sistema de gestão <b>versão ${VERSAO}</b> · atualizado em ${VERSAO_DATA}</p>`},
 pedidos(){const f=Q.pf;const ab=S.pedidos.filter(p=>!['Entregue','Cancelado'].includes(p.status));const rec=S.pedidos.reduce((s,p)=>s+saldoPed(p),0);
  const L=[...S.pedidos].filter(p=>f==='Todos'||(f==='Em aberto'?!['Entregue','Cancelado'].includes(p.status):f==='A receber'?saldoPed(p)>0:p.status===f)).filter(p=>match('ped',`${p.numero} ${pad(p.numero)} ${nome('clientes',p.clienteId)} ${(p.itens||[]).map(i=>i.descricao).join(' ')}`))
-  .sort((a,b)=>f==='Em aberto'?String(a.entrega||'9').localeCompare(String(b.entrega||'9')):n(b.numero)-n(a.numero));
+  .sort((a,b)=>f==='Em aberto'?String(a.entrega||'9').localeCompare(String(b.entrega||'9')):f==='A receber'?String(receber(a)?.prox?.d||'9').localeCompare(String(receber(b)?.prox?.d||'9')):n(b.numero)-n(a.numero));
  return head('Pedidos',`${ab.length} em andamento · ${brl(rec)} a receber`,addBtn('pedidos','Pedido'))+chips('pf',['Em aberto',...(can('lancamentos',1)?['A receber']:[]),...ST_PED,'Todos'],f)+srchBox('ped','Buscar cliente, número ou item')+
  list(L.map(p=>{const sd=saldoPed(p);return row({col:'pedidos',id:p.id,t:`#${pad(p.numero)} · ${nome('clientes',p.clienteId)||'Sem cliente'}`,s:`${(p.itens||[]).map(i=>`${num(i.qtd)}x ${esc(i.descricao)}`).join(', ')}${p.entrega?` · entrega ${fd(p.entrega)}`:''}`,r:`${brl(total(p))}${sd>0?`<small>falta ${brl(sd)}</small>`:''}`,b:p.status,bc:TONE[p.status]})}),'Nenhum pedido aqui. Crie um pedido ou aprove uma proposta.')},
 orcamentos(){const f=Q.of||'Todos';const L=[...S.orcamentos].filter(o=>f==='Todos'||o.status===f).filter(o=>match('orc',`${o.numero} ${fmtProp(o)} ${nome('clientes',o.clienteId)} ${(o.itens||[]).map(i=>i.descricao).join(' ')}`)).sort((a,b)=>n(b.numero)-n(a.numero));
  const ap=S.orcamentos.filter(o=>o.status==='Aprovado').length,env=S.orcamentos.filter(o=>['Aprovado','Recusado'].includes(o.status)).length;
  return head('Propostas',S.orcamentos.length?`${S.orcamentos.length} proposta(s)${env?` · ${Math.round(ap/env*100)}% de aprovação`:''}`:'Propostas com PDF e texto pronto para o WhatsApp',addBtn('orcamentos','Proposta'))+chips('of',['Todos',...ST_ORC],f)+srchBox('orc','Buscar cliente, número ou item')+
  list(L.map(o=>{const venc=addDias(o.data,n(o.validadeDias)||15)<hoje()&&['Rascunho','Enviado'].includes(o.status);return row({col:'orcamentos',id:o.id,t:`${fmtProp(o)} · ${nome('clientes',o.clienteId)||'Sem cliente'}`,s:`${fd(o.data)} · ${(o.itens||[]).length} item(ns)`,r:brl(total(o)),b:venc?'Vencido':o.status,bc:venc?'bad':TONE[o.status]})}),'Nenhuma proposta ainda.')},
-clientes(){const tt={};S.pedidos.forEach(p=>{if(p.status!=='Cancelado')tt[p.clienteId]=(tt[p.clienteId]||0)+total(p)});
+clientes(){const tt={},AN={};aniv(7).forEach(x=>AN[x.c.id]=x.dias);S.pedidos.forEach(p=>{if(p.status!=='Cancelado')tt[p.clienteId]=(tt[p.clienteId]||0)+total(p)});
  const L=[...S.clientes].filter(c=>match('cli',`${c.nome} ${c.whatsapp} ${c.email} ${c.cidade} ${c.instagram}`)).sort(Q.cs==='Quem mais compra'?(a,b)=>(tt[b.id]||0)-(tt[a.id]||0):byNome);
  return head('Clientes',`${S.clientes.length} cadastrado(s)`,addBtn('clientes','Cliente'))+chips('cs',['A–Z','Quem mais compra'],Q.cs||'A–Z')+srchBox('cli','Buscar nome, WhatsApp, cidade')+
- list(L.map(c=>row({col:'clientes',id:c.id,t:c.nome,s:[c.whatsapp,c.cidade,c.instagram].filter(Boolean).map(esc).join(' · '),r:tt[c.id]?brl(tt[c.id]):'',b:c.tipo==='Empresa'?'Empresa':''})),'Nenhum cliente. Cadastre ou importe da planilha em “Empresa e dados”.')},
+ list(L.map(c=>row({col:'clientes',id:c.id,t:c.nome,s:[c.whatsapp,c.cidade,c.instagram].filter(Boolean).map(esc).join(' · '),r:tt[c.id]?brl(tt[c.id]):'',b:AN[c.id]!==undefined?(AN[c.id]===0?'🎂 Aniversário hoje':'🎂 '+anivTxt({dias:AN[c.id],d:addDias(hoje(),AN[c.id])})):c.tipo==='Empresa'?'Empresa':'',bc:AN[c.id]!==undefined?'y':''})),'Nenhum cliente. Cadastre ou importe da planilha em “Empresa e dados”.')},
 produtos(){const tx=n(S.cfg.taxa);const L=[...S.produtos].filter(p=>match('pro',`${p.nome} ${p.categoria}`)).sort(byNome);
  return head('Produtos e preços','Custo calculado pelos insumos, mão de obra e taxas',addBtn('produtos','Produto'))+srchBox('pro','Buscar produto')+
  list(L.map(p=>{const c=custoProd(p),pr=n(p.preco),mr=pr>0?(pr-c-pr*tx/100)/pr*100:0;return row({col:'produtos',id:p.id,t:p.nome,s:`${esc(p.categoria||'Sem categoria')} · custo ${brl(c)}${p.ativo==='Não'?' · inativo':''}`,r:pr?brl(pr):'Sem preço',b:pr?`margem ${num(mr)}%`:'',bc:mr<20?'bad':mr<40?'y':'ok'})}),'Nenhum produto. Cadastre os insumos primeiro para calcular o custo.')},
@@ -594,7 +626,8 @@ financeiro(){const m=Q.fm,M=movs(),inM=M.filter(x=>ym(mdate(x))===m).sort((a,b)=
  `<div class="mnav"><button class="btn sm" data-act="mes" data-d="-1" aria-label="Mês anterior">‹</button><b>${mesLabel(m)}</b><button class="btn sm" data-act="mes" data-d="1" aria-label="Próximo mês">›</button></div>
  <div class="kpis"><div class="kpi"><small>Entradas recebidas</small><b class="pos">${brl(e)}</b></div><div class="kpi"><small>Saídas pagas</small><b class="neg">${brl(s)}</b></div><div class="kpi"><small>Resultado</small><b>${brl(e-s)}</b></div><div class="kpi"><small>Pendentes no mês</small><b>${pend.length}</b></div></div>`+
  chips('ft',['Tudo','Entradas','Saídas','Pendentes'],tf)+list(L.map(r),'Nenhum lançamento neste mês.')+
- (ap.length?`<div class="card" style="margin-top:22px"><h2>Contas a pagar</h2>${list(ap.map(r),'')}</div>`:'')},
+ (ap.length?`<div class="card" style="margin-top:22px"><h2>Contas a pagar</h2>${list(ap.map(r),'')}</div>`:'')+
+ (()=>{const ar=aReceber();if(!ar.length)return '';const tv=ar.reduce((s,x)=>s+x.r.vencido,0);return `<div class="card" style="margin-top:22px"><h2>Contas a receber</h2><p class="note">${brl(ar.reduce((s,x)=>s+x.r.falta,0))} em ${ar.length} pedido(s)${tv?` · <b class="neg">${brl(tv)} vencido</b>`:''} — pela condição de pagamento e a data de entrega de cada pedido.</p>${list(ar.map(rowRec),'')}</div>`})()},
 fornecedores(){const L=[...S.fornecedores].sort(byNome);return head('Fornecedores',`${S.fornecedores.length} cadastrado(s)`,addBtn('fornecedores','Fornecedor'))+list(L.map(f=>row({col:'fornecedores',id:f.id,t:f.nome,s:[f.oque,f.whatsapp,f.contato].filter(Boolean).map(esc).join(' · ')})),'Nenhum fornecedor cadastrado.')},
 catalogo(){const ed=can('produtos',2),cats=[...new Set(S.produtos.map(p=>p.categoria).filter(Boolean))].sort(),f=Q.cc||'Todos';
  const L=S.produtos.filter(p=>ed||p.noCatalogo!=='Não').filter(p=>f==='Todos'||p.categoria===f).filter(p=>match('cat',`${p.nome} ${p.categoria} ${p.resumo} ${p.descricao}`)).sort(byNome);
@@ -676,6 +709,7 @@ document.addEventListener('click',async e=>{
  else if(a==='waorc'){const f=$('#mf'),o=readForm(f,'orcamentos',CUR.o);o.itens=readLines('venda');const c=findCli(f.elements.cliNome?.value);abrirWA(c?.whatsapp||f.elements.cliWhats?.value,textoOrc(o))}
  else if(a==='waped'){const o=CUR.o,f=$('#mf'),st=f.elements.status.value,c=by('clientes',o.clienteId)||{};const pr=(c.nome||'').split(' ')[0];
   const msg=[`Olá${pr?', '+pr:''}! Aqui é da ${S.cfg.nome||'Estampas de A a Z'}.`,`Seu pedido #${pad(o.numero)} está: *${st}*.`,st==='Pronto'?'Já pode ser retirado/entregue. 😊':'',`Total: ${brl(total(o))}${can('lancamentos',1)&&saldoPed(o)>0?` · falta pagar ${brl(saldoPed(o))}`:''}`].filter(Boolean).join('\n');abrirWA(c.whatsapp,msg)}
+ else if(a==='waniv'){const c=by('clientes',b.dataset.id);if(c)abrirWA(c.whatsapp,msgAniv(c))}
  else if(a==='newcat')editCat(null);
  else if(a==='vercat'){const p=by('produtos',b.dataset.id);if(p)verCat(p)}
  else if(a==='editcat'){const p=by('produtos',CUR.id);closeM();editCat(p)}
