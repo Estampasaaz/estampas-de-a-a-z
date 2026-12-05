@@ -2,6 +2,18 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.5.0 — 04/12/2026
+Melhorias para usar pelo celular:
+- Ícones no menu de baixo e no menu lateral; “Mais” virou uma grade de atalhos.
+- Botão redondo **+** no canto da tela para cadastrar (pedido, proposta, cliente, produto etc.).
+- Telas de cadastro ocupam a tela inteira no celular, com o botão **Salvar** grande e as outras ações numa fileira só.
+- O botão **voltar** do celular fecha a janela aberta em vez de sair da tela.
+- Campo **Cliente** com busca: digite o nome e escolha da lista; se for alguém novo, ele é cadastrado ao salvar.
+- Itens com rótulos e botões **−/+** para a quantidade.
+- Pedido: situação em botões de toque e atalho “Mover para a próxima etapa”.
+- Botão **WhatsApp** na proposta (envia o texto da proposta) e no pedido (avisa o cliente sobre a situação).
+- Pode ser instalado como aplicativo: no celular, “Adicionar à tela inicial” cria o ícone da Estampas e abre sem a barra do navegador.
+
 ## 1.4.0 — 03/12/2026
 - **Catálogo**: produtos com até 8 fotos, frase curta, descrição completa, materiais, medidas, cores, prazo de produção, pedido mínimo e cuidados. Botão para copiar o texto e mandar pelo WhatsApp.
 - **Ordem do menu**: cada usuário organiza o menu do seu jeito em Meu perfil (link “Organizar menu”). No celular, os 4 primeiros vão para a barra de baixo.

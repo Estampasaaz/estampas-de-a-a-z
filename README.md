@@ -71,6 +71,7 @@ Se algum dia o limite for atingido, o Firebase apenas pausa o serviço até o di
 | `firebase-config.js` | Chaves públicas do seu projeto Firebase (preencher no passo 4) |
 | `firestore.rules` | Regras de segurança (colar no Firebase no passo 3) |
 | `logo.png` | Logo da empresa |
+| `manifest.webmanifest`, `icon-*.png` | Instalação como aplicativo no celular (“Adicionar à tela inicial”) |
 | `CHANGELOG.md` | Histórico de versões (a versão atual aparece no Painel) |
 
 ## Backup
