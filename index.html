@@ -231,7 +231,7 @@ const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
 /* Versão do sistema: atualizar a cada publicação (histórico em CHANGELOG.md) */
-const VERSAO='1.6.0',VERSAO_DATA='05/12/2026';
+const VERSAO='1.6.1',VERSAO_DATA='05/12/2026';
 const DONO='estampasaaz@gmail.com';
 const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
 const NIVEL_DESC={admin:'Tudo, inclusive usuários e dados da empresa',gestor:'Tudo, menos usuários e dados da empresa',vendas:'Clientes, propostas e pedidos; vê produtos e estoque',producao:'Pedidos, estoque, compras e fornecedores; vê clientes e produtos',consulta:'Vê tudo, sem alterar nada'};
@@ -729,7 +729,7 @@ document.addEventListener('click',async e=>{
   try{await window.AUTHAPI.salvarPerfil(d);PFOTO=null;cfgDirty=false;toast('Perfil salvo');render()}catch(er){toast(errMsg(er))}b.disabled=false}
  else if(a==='senha'){const at=$('#s_atual').value,nv=$('#s_nova').value,cf=$('#s_conf').value;if(!at||!nv){toast('Preencha a senha atual e a nova');return}if(nv.length<6){toast('A nova senha precisa ter pelo menos 6 caracteres');return}if(nv!==cf){toast('As novas senhas não conferem');return}b.disabled=true;
   try{await window.AUTHAPI.trocarSenha(at,nv);['s_atual','s_nova','s_conf'].forEach(id=>$('#'+id).value='');toast('Senha alterada')}catch(er){toast(er?.message||'Não foi possível alterar a senha')}b.disabled=false}
- else if(a==='go'){closeM();location.hash=b.dataset.v}
+ else if(a==='go'){/* troca a entrada do histórico da janela pela tela escolhida, sem o 'voltar' que desfazia a navegação */const v=b.dataset.v,tinha=MH;closeM(true);try{tinha?history.replaceState(null,'','#'+v):history.pushState(null,'','#'+v)}catch{location.hash=v;return}irPara()}
  else if(a==='chip'){Q[b.dataset.k]=b.dataset.v;render()}
  else if(a==='mes'){Q.fm=shiftM(Q.fm,+b.dataset.d);render()}
  else if(a==='savecfg'){if(!DB){toast(errMsg({code:'offline'}));return}const o={...S.cfg};$$('[data-c]').forEach(el=>{o[el.dataset.c]=el.value.trim()});try{await DB.doc('config/empresa').set(o);S.cfg=o;cfgDirty=false;toast('Dados salvos');render()}catch(er){toast(errMsg(er))}}
@@ -754,7 +754,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.matches('[data-f=produtoId]')){const p=by('produtos',t.value),r=t.closest('.li');if(p){r.querySelector('[data-f=descricao]').value=p.nome;r.querySelector('[data-f=preco]').value=p.preco?dec(p.preco):''}recalc()}
  else if(t.closest('#mf'))recalc()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mo').hidden)closeM()});
-window.addEventListener('hashchange',()=>{cfgDirty=false;PFOTO=null;MENUTMP=null;closeM(true);render();window.scrollTo(0,0)});
+function irPara(){cfgDirty=false;PFOTO=null;MENUTMP=null;closeM(true);render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>{irPara()});
 
 /* ---------- conexão ---------- */
 async function boot(){

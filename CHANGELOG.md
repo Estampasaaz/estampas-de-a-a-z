@@ -2,6 +2,9 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.6.1 — 05/12/2026
+- Correção: no celular, escolher uma opção no menu **Mais** voltava para o Painel. Agora abre a tela escolhida, e o botão voltar do celular retorna à tela anterior.
+
 ## 1.6.0 — 05/12/2026
 - **Contas a receber com vencimento**: cada pedido é dividido em parcelas pela condição de pagamento (ex.: “50% no pedido e 50% na entrega” vira sinal na data do pedido e restante na data de entrega). O pedido mostra cada parcela como paga, a vencer ou vencida, e o campo de pagamento já vem com o valor da próxima parcela.
 - Painel: card **Contas a receber** (pela data de vencimento) e indicador de **recebimentos vencidos**. Financeiro: lista completa de contas a receber. Em Pedidos, o filtro “A receber” fica em ordem de vencimento.
