@@ -63,14 +63,14 @@ const arteCache = {};
 async function comprimir(blob) {
   const url = URL.createObjectURL(blob);
   const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-  let lado = 1400, q = 0.82, out = "";
+  let lado = 1200, q = 0.8, out = "";
   for (let t = 0; t < 6; t++) {
     const k = Math.min(1, lado / Math.max(im.naturalWidth, im.naturalHeight));
     const cv = document.createElement("canvas");
     cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
     const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
     out = cv.toDataURL("image/jpeg", q);
-    if (out.length < 700000) break;
+    if (out.length < 300000) break; // ~220 KB por imagem: cabe ~3x mais no 1 GiB gratuito
     lado = Math.round(lado * 0.8); q = Math.max(0.6, q - 0.06);
   }
   URL.revokeObjectURL(url);

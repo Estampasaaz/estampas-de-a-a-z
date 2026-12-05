@@ -2,6 +2,17 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.5.1 — 05/12/2026
+Correções:
+- Proposta com “Entrega no endereço do cliente”: o endereço do cliente volta a ser preenchido sozinho.
+- “Aprovar e gerar pedido” agora leva para o pedido o tipo de entrega, o endereço e a condição de pagamento, e já calcula a data de entrega pelo prazo combinado (ex.: “1 semana”, “10 dias úteis”).
+- O pedido ganhou os campos Entrega, Endereço de entrega e Condições de pagamento.
+- Clientes com o mesmo nome aparecem na lista com o WhatsApp (ou a cidade) ao lado, para escolher o certo; o sistema não cadastra mais um cliente repetido nesse caso.
+- Ao excluir um pedido, os pagamentos dele também são excluídos (o botão avisa quantos); ao excluir pedido, proposta ou produto, a arte e as fotos que ninguém mais usa são apagadas.
+- Arte trocada ou removida, e imagens enviadas sem salvar, não ficam mais ocupando espaço.
+- Imagens guardadas com cerca de 220 KB (antes até 700 KB): cabe cerca de 3 vezes mais no plano gratuito.
+- Mensagens de erro antigas (“Abra pelo Claude…”) trocadas por avisos atuais.
+
 ## 1.5.0 — 04/12/2026
 Melhorias para usar pelo celular:
 - Ícones no menu de baixo e no menu lateral; “Mais” virou uma grade de atalhos.
