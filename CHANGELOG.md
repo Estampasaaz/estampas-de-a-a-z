@@ -2,6 +2,11 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.6.2 — 07/12/2026
+- Usuários: no celular, a tabela de permissões estourava a largura da tela (cortava a coluna Consulta e empurrava o menu de baixo e o botão + para fora). Agora, no celular, você escolhe o nível e vê a lista do que ele pode fazer; no computador a tabela continua, com rolagem lateral se precisar.
+- Cadastro de usuário: abaixo do nível aparece “Ver o que este nível pode fazer”, que muda ao trocar o nível.
+- Proteção geral: nenhuma tabela ou conteúdo largo estica mais a página no celular.
+
 ## 1.6.1 — 05/12/2026
 - Correção: no celular, escolher uma opção no menu **Mais** voltava para o Painel. Agora abre a tela escolhida, e o botão voltar do celular retorna à tela anterior.
 

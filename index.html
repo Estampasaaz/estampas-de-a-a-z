@@ -128,6 +128,15 @@ header.top .sair{margin:0;border-color:var(--ln);color:var(--ink)}
 .who{padding:6px 4px}.who a.me{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;padding:8px;border-radius:9px}.who a.me:hover{background:#2d2f87}.who small{display:block;color:#a9b4d8;font-size:12px}
 .who2{display:inline-flex;text-decoration:none}
 .pf{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+/* 1.6.2: a tabela nunca estica a página; no celular vira lista por nível */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.app>*{min-width:0}
+.plist{display:grid;gap:0}.plist>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--ln);font-size:15px}.plist>div:last-child{border-bottom:0}
+.plist .bd.no{background:transparent;color:var(--mu);border:1px dashed var(--ln)}
+.permm{display:none}.permm .chips{margin:4px 0 8px;flex-wrap:wrap;overflow:visible}.permm .pd{margin:0 0 6px}
+@media(max-width:779px){.permd{display:none}.permm{display:block}}
+.ucard{margin-top:10px;border:1px solid var(--ln);border-radius:12px;padding:4px 12px}
+.ucard summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:14px}
 table.perm{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}table.perm th,table.perm td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}table.perm th{color:var(--mu);font-weight:600}
 .ro .shf .btn.pri,.ro [data-act=addline],.ro [data-act=rmline],.ro [data-act=del],.ro [data-act=aprovar],.ro [data-act=rmarte],.ro label[for=arteFile],.ro [data-act=usesug]{display:none!important}
 .ver{margin:26px 0 0;font-size:13px;color:var(--mu);text-align:center}.ver b{font-weight:600}
@@ -231,8 +240,9 @@ const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
 /* Versão do sistema: atualizar a cada publicação (histórico em CHANGELOG.md) */
-const VERSAO='1.6.1',VERSAO_DATA='05/12/2026';
+const VERSAO='1.6.2',VERSAO_DATA='05/12/2026';
 const DONO='estampasaaz@gmail.com';
+const permLista=k=>`<div class="plist">${AREAS.map(([c,l])=>{const v=k==='admin'?2:(PERM[k]?.[c]||0);return `<div><span>${l}</span><i class="bd ${['no','c','ok'][v]}">${['Sem acesso','Só ver','Ver e editar'][v]}</i></div>`}).join('')}<div><span>Usuários e empresa</span><i class="bd ${k==='admin'?'ok':'no'}">${k==='admin'?'Ver e editar':'Sem acesso'}</i></div></div>`;
 const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
 const NIVEL_DESC={admin:'Tudo, inclusive usuários e dados da empresa',gestor:'Tudo, menos usuários e dados da empresa',vendas:'Clientes, propostas e pedidos; vê produtos e estoque',producao:'Pedidos, estoque, compras e fornecedores; vê clientes e produtos',consulta:'Vê tudo, sem alterar nada'};
 /* 0 = sem acesso, 1 = ver, 2 = editar — o mesmo quadro está nas regras do Firestore */
@@ -418,7 +428,7 @@ function userForm(u){const novo=!u.id,dono=u.email===DONO,eu=u.id===ME().uid;
  const sel=(id,opts,v,dis)=>`<select id="${id}"${dis?' disabled':''}>${opts.map(([k,l])=>`<option value="${k}"${String(v)===String(k)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
  const f=(id,l,v,t='text',extra='')=>`<label class="fl" for="${id}"><span>${l}</span><input id="${id}" type="${t}" value="${esc(v??'')}"${extra}></label>`;
  const b=`<div class="fg">${f('u_nome','Nome *',u.nome)}${f('u_email','E-mail *',u.email,'email',novo?' autocomplete="off"':' disabled')}<label class="fl" for="u_nivel"><span>Nível de acesso</span>${sel('u_nivel',Object.entries(NIVEIS),u.nivel||'vendas',dono||eu)}</label>${novo?'':`<label class="fl" for="u_ativo"><span>Situação</span>${sel('u_ativo',[['1','Ativo'],['0','Desativado']],u.ativo===false?'0':'1',dono||eu)}</label>`}${f('u_cargo','Cargo ou função',u.cargo)}${f('u_tel','Telefone / WhatsApp',u.telefone,'tel')}</div>
- <p class="note" id="u_desc">${esc(NIVEL_DESC[u.nivel||'vendas'])}</p>${novo?'<p class="note">Ao criar, enviamos um e-mail para a pessoa definir a própria senha (confira também a caixa de spam).</p>':dono?'<p class="note">Conta principal da empresa: sempre administradora e ativa.</p>':eu?'<p class="note">Você não pode mudar o próprio nível nem se desativar.</p>':''}`;
+ <p class="note" id="u_desc">${esc(NIVEL_DESC[u.nivel||'vendas'])}</p><details class="ucard" id="u_perm"><summary>Ver o que este nível pode fazer</summary>${permLista(u.nivel||'vendas')}</details>${novo?'<p class="note">Ao criar, enviamos um e-mail para a pessoa definir a própria senha (confira também a caixa de spam).</p>':dono?'<p class="note">Conta principal da empresa: sempre administradora e ativa.</p>':eu?'<p class="note">Você não pode mudar o próprio nível nem se desativar.</p>':''}`;
  const ft=`${novo?'':'<button type="button" class="btn" data-act="linkuser">Enviar link de senha</button>'}<span style="flex:1"></span><button class="btn pri" type="submit">${novo?'Criar e enviar convite':'Salvar'}</button>`;
  CUR={col:'usuarios',id:u.id||null,o:u};modal(novo?'Novo usuário':(u.nome||u.email),b,ft)}
 async function salvarUser(){const g=id=>$('#'+id)?.value.trim()||'',u=CUR.o,btn=$('#mf button[type=submit]');
@@ -637,7 +647,7 @@ catalogo(){const ed=can('produtos',2),cats=[...new Set(S.produtos.map(p=>p.categ
 usuarios(){const L=[...(S.usuarios||[])].sort(byNome),ks=Object.keys(NIVEIS);
  return head('Usuários',`${L.filter(u=>u.ativo!==false).length} ativo(s) · cada pessoa entra com o próprio e-mail e senha`,`<button class="btn pri" data-act="novouser">+ Usuário</button>`)+
  list(L.map(u=>`<button class="row" data-act="edituser" data-id="${esc(u.id)}"><span class="rt" style="flex-direction:row;align-items:center;gap:12px">${avatar(u,38)}<span class="rt"><b>${esc(u.nome||u.email)}</b><small>${esc(u.email)}${u.cargo?' · '+esc(u.cargo):''}</small></span></span><span class="rr"><i class="bd ${u.ativo===false?'bad':u.nivel==='admin'?'m':'c'}">${u.ativo===false?'Desativado':esc(NIVEIS[u.nivel]||u.nivel)}</i>${u.email===DONO?'<small>conta principal</small>':''}</span></button>`),'Nenhum usuário cadastrado.')+
- `<div class="card" style="margin-top:22px"><h2>O que cada nível pode fazer</h2><div class="scroll"><table class="perm"><thead><tr><th>Área</th>${ks.map(k=>`<th>${NIVEIS[k]}</th>`).join('')}</tr></thead><tbody>${AREAS.map(([c,l])=>`<tr><td>${l}</td>${ks.map(k=>`<td>${['—','Ver','Editar'][k==='admin'?2:(PERM[k][c]||0)]}</td>`).join('')}</tr>`).join('')}<tr><td>Usuários e empresa</td>${ks.map(k=>`<td>${k==='admin'?'Editar':'—'}</td>`).join('')}</tr></tbody></table></div><p class="note" style="margin-top:10px">Todos podem editar o próprio perfil. As permissões também valem no banco de dados, não só nas telas.</p></div>`},
+ `<div class="card" style="margin-top:22px"><h2>O que cada nível pode fazer</h2><div class="permm">${(()=>{const nv=Object.keys(NIVEIS).find(k=>NIVEIS[k]===Q.unv)||'admin';return chips('unv',ks.map(k=>NIVEIS[k]),NIVEIS[nv])+`<p class="note pd">${esc(NIVEL_DESC[nv]||'')}</p>`+permLista(nv)})()}</div><div class="scroll permd"><table class="perm"><thead><tr><th>Área</th>${ks.map(k=>`<th>${NIVEIS[k]}</th>`).join('')}</tr></thead><tbody>${AREAS.map(([c,l])=>`<tr><td>${l}</td>${ks.map(k=>`<td>${['—','Ver','Editar'][k==='admin'?2:(PERM[k][c]||0)]}</td>`).join('')}</tr>`).join('')}<tr><td>Usuários e empresa</td>${ks.map(k=>`<td>${k==='admin'?'Editar':'—'}</td>`).join('')}</tr></tbody></table></div><p class="note" style="margin-top:10px">Todos podem editar o próprio perfil. As permissões também valem no banco de dados, não só nas telas.</p></div>`},
 perfil(){const u=ME(),p=(k,l,t='text',ph='')=>`<label class="fl" for="p_${k}"><span>${l}</span><input id="p_${k}" data-p="${k}" type="${t}" placeholder="${ph}" value="${esc(u[k]??'')}"></label>`;
  return head('Meu perfil','Seus dados e sua senha de acesso')+
  `<div class="grid2"><div class="card"><div class="pf"><span id="pfFoto">${avatar({...u,foto:PFOTO??u.foto},72)}</span><div><b>${esc(u.nome||u.email)}</b><p class="note">${esc(u.email)} · ${esc(NIVEIS[u.nivel]||'')}</p><label class="btn sm" for="p_foto" style="display:inline-flex;align-items:center;margin-top:8px">Trocar foto</label><input id="p_foto" type="file" accept="image/png,image/jpeg,image/webp" hidden>${(PFOTO??u.foto)?' <button class="btn sm dan" data-act="rmfoto">Remover foto</button>':''}</div></div>
@@ -748,7 +758,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='p_foto'){fotoPerfil(t.files[0]);t.value='';return}
  if(t.dataset?.p)cfgDirty=true;
  if(t.id==='f_cli'){const v=t.value.trim(),ex=findCli(v),dup=!ex&&homonimos(v)>1;$('#cliwrap').hidden=!!ex||!v||dup;$('#clihint').innerHTML=ex?'<span class="okcli">✓ Cliente cadastrado</span>':dup?'Há mais de um cliente com esse nome — escolha o certo na lista.':v?'Cliente novo — será cadastrado ao salvar.':'Escolha da lista ou digite um nome novo.';recalc();return}
- if(t.id==='u_nivel'){$('#u_desc').textContent=NIVEL_DESC[t.value]||'';return}
+ if(t.id==='u_nivel'){$('#u_desc').textContent=NIVEL_DESC[t.value]||'';const d=$('#u_perm');if(d)d.innerHTML='<summary>Ver o que este nível pode fazer</summary>'+permLista(t.value);return}
  if(t.id==='arteFile'){subirArte(t.files[0]);t.value='';return}
  if(t.id==='impDest'){Q.imp=t.value;const keep=cfgDirty;cfgDirty=false;render();cfgDirty=keep;return}
  if(t.matches('[data-f=produtoId]')){const p=by('produtos',t.value),r=t.closest('.li');if(p){r.querySelector('[data-f=descricao]').value=p.nome;r.querySelector('[data-f=preco]').value=p.preco?dec(p.preco):''}recalc()}
