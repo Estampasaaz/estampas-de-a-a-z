@@ -2,6 +2,14 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.8.0 — 12/12/2026
+- **Quadro de produção**: em Pedidos, escolha **Lista** ou **Quadro**. O quadro mostra uma coluna por situação (Novo, Arte em aprovação, Em produção, Pronto, Entregue — este só com os últimos 14 dias). Mude a situação pelas setas ← → do cartão ou, no computador, arrastando o cartão; sempre com **Desfazer**. O sistema lembra a forma escolhida.
+- **Busca única**: botão de lupa no topo (celular) e **Buscar** no menu lateral (computador; atalho “/” ou Ctrl+K). Procura ao mesmo tempo em clientes (nome, telefone, cidade), pedidos (número, cliente, item), propostas, produtos e fornecedores.
+- **Menu ⋯ nas janelas** (celular): o rodapé mostra só as ações principais (como WhatsApp e Mover); as demais, incluindo Excluir, ficam no botão ⋯.
+- **Filtros que continuam para o lado** ganham um esmaecido na borda, mostrando que dá para arrastar.
+- Produtos e insumos sem categoria não mostram mais “Sem categoria”.
+- Letras pequenas aumentadas: selos de 12 para 13 px, detalhes das listas, legendas e valores secundários para 14 px, rótulos do menu de baixo de 12 para 13 px.
+
 ## 1.7.0 — 11/12/2026
 Usabilidade:
 - **Painel começa pelo que fazer hoje**: saudação e o card **Para hoje** com entregas atrasadas, entregas de hoje e dos próximos 3 dias, cobranças vencidas (com botão **Cobrar no WhatsApp**), aniversariantes (com **Mandar parabéns**) e estoque abaixo do mínimo. O resumo do mês e o teto do MEI ficaram num bloco menor, mais abaixo.
