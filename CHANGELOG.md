@@ -2,6 +2,16 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.11.0 — 12/12/2026
+- **Ficha técnica** no lugar de “Insumos usados por unidade”: lista das matérias-primas para fabricar 1 unidade. Cada linha tem **consumo por unidade** ou **“rende quantas peças”** (ex.: 1 folha rende 2 estampas → 0,5 folha), **perda (%)**, o consumo real e o custo da linha.
+- **Custo do produto no formato da planilha**: VARIÁVEL (Material, Papel, Tinta, Embalagem, Despesas — pela ficha técnica), FIXO por peça (Mão de obra = tempo × valor da hora; Custos diversos = custos fixos do mês ÷ produção média; Impostos), CUSTO TOTAL, taxas SOBRE O PREÇO (taxa de recebíveis, impostos em %), margem desejada e **preço sugerido** = custo ÷ (1 − taxa − impostos − margem). Mostra o lucro por peça no preço atual.
+- Produto: novo campo **Tempo de produção (minutos)**; “Outros custos” virou **Despesas extras por unidade**. Produtos antigos com mão de obra em R$ continuam usando esse valor até receberem o tempo.
+- **Copiar a ficha de outro produto** e **Ficha técnica em PDF** para a produção.
+- **Empresa e dados › Custos e precificação**: valor da hora, produção média por mês, taxa média de recebíveis, margem desejada padrão, impostos (zero por enquanto, valor mensal tipo DAS ou % sobre a venda) e a lista de **custos fixos do mês**, com o total e o valor por peça.
+- Insumos agora pertencem a um **grupo da ficha técnica** (Material, Papel, Tinta, Embalagem, Despesas); as categorias antigas são convertidas automaticamente na exibição.
+- Pedidos: a baixa de estoque passa a considerar o rendimento e a perda da ficha técnica. O lucro por pedido e a margem da lista de produtos usam o custo completo (variável + fixo por peça) e as taxas sobre o preço.
+- O frete de entrega continua no pedido, cobrado do cliente, fora do custo do produto.
+
 ## 1.10.0 — 12/12/2026
 - **Produto com Código**: novo campo obrigatório **Código**, único (não deixa repetir), que identifica o produto. O sistema sugere o próximo código pela categoria — 3 letras + número, ex.: Camisetas → CAM-001, CAM-002; sem categoria → PRD-001 — e você pode trocar. Letras ficam em maiúsculas e espaços viram hífen (“cam 10” → CAM-10).
 - O campo **Produto** passou a se chamar **Descrição**; o antigo “Descrição para a proposta” virou **Detalhes para a proposta e o catálogo**.

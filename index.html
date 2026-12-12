@@ -128,6 +128,15 @@ header.top .sair{margin:0;border-color:var(--ln);color:var(--ink)}
 .who{padding:6px 4px}.who a.me{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;padding:8px;border-radius:9px}.who a.me:hover{background:#2d2f87}.who small{display:block;color:#a9b4d8;font-size:13px}
 .who2{display:inline-flex;text-decoration:none}
 .pf{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+/* ---- 1.11.0: ficha técnica e custos ---- */
+.lic{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}.lic>select{grid-column:1/4}.lic>output{grid-column:1/-1;color:var(--mu);font-size:14px}
+.lic input[readonly]{opacity:.65}
+.fttool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}.fttool select{flex:1 1 220px;min-width:0}
+.ctab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.ctab td{padding:5px 2px;vertical-align:top}.ctab td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+.ctab td small{color:var(--mu);display:block;font-size:13px}.ctab .ch td{text-align:left;padding-top:12px;font-size:12.5px;font-weight:800;letter-spacing:.05em;color:var(--mu)}
+.ctab .cst td{border-top:1px solid var(--ln);font-weight:700}.ctab .ctt td{border-top:2px solid var(--ink);font-weight:800;font-size:17px;padding-top:8px}.ctab .cbg td{font-size:20px;font-weight:800;padding-top:10px}
+.ctab .z{color:var(--mu)}
+.cfxr{display:grid;grid-template-columns:minmax(0,1fr) 130px 44px;gap:6px;margin-bottom:6px}
 /* ---- 1.8.0 ---- */
 .chips.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
 .chips.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px);mask-image:linear-gradient(90deg,transparent,#000 44px)}
@@ -269,7 +278,7 @@ const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
 /* Versão do sistema: atualizar a cada publicação (histórico em CHANGELOG.md) */
-const VERSAO='1.10.0',VERSAO_DATA='12/12/2026';
+const VERSAO='1.11.0',VERSAO_DATA='12/12/2026';
 const DONO='estampasaaz@gmail.com';
 const permLista=k=>`<div class="plist">${AREAS.map(([c,l])=>{const v=k==='admin'?2:(PERM[k]?.[c]||0);return `<div><span>${l}</span><i class="bd ${['no','c','ok'][v]}">${['Sem acesso','Só ver','Ver e editar'][v]}</i></div>`}).join('')}<div><span>Usuários e empresa</span><i class="bd ${k==='admin'?'ok':'no'}">${k==='admin'?'Ver e editar':'Sem acesso'}</i></div></div>`;
 const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
@@ -319,11 +328,23 @@ function calc(){
  S.lancamentos.forEach(l=>{if(l.pedidoId&&l.tipo==='entrada'&&l.pago!==false)rec[l.pedidoId]=(rec[l.pedidoId]||0)+n(l.valor)});
  C={cost,sal,rec};
 }
-const custoProd=p=>(p.comp||[]).reduce((s,c)=>s+n(c.qtd)*(C.cost[c.insumoId]||0),0)+n(p.maoObra)+n(p.outros);
+/* ---- 1.11.0: custo no formato da planilha (variável por grupo + fixo por peça + % sobre o preço) ---- */
+const GRUPOS=['Material','Papel','Tinta','Embalagem','Despesas'];
+const grpIns=i=>{const c=norm(String(i?.categoria||'')).trim();if(!c)return 'Material';const g=GRUPOS.find(x=>norm(x)===c);if(g)return g;if(/papel/.test(c))return 'Papel';if(/tinta/.test(c))return 'Tinta';if(/embal/.test(c))return 'Embalagem';if(/outro|despes|fita/.test(c))return 'Despesas';return 'Material'};
+const dec4=v=>{const x=Math.round(n(v)*10000)/10000;return String(x).replace('.',',')};
+const consumo=c=>{const r=n(c.rende),b=r>0?1/r:n(c.qtd);return b*(1+n(c.perda)/100)};
+const CFGP=()=>{const c=S.cfg,fx=(Array.isArray(c.custosFixos)?c.custosFixos:[]).reduce((s,x)=>s+n(x.valor),0),imp=c.impostoTipo||'nenhum';return{fx,pm:n(c.producaoMes),vh:n(c.valorHora),tx:n(c.taxa),imp,impMes:imp==='mensal'?n(c.impostoValor):0,impPct:imp==='percentual'?n(c.impostoPct):0,mg:n(c.margem)||50}};
+function custoDet(p){const K=CFGP(),G={};GRUPOS.forEach(g=>G[g]=0);let sem=0;
+ (p.comp||[]).forEach(c=>{const i=by('insumos',c.insumoId);if(!i)return;const cu=C.cost[c.insumoId]||0;G[grpIns(i)]+=consumo(c)*cu;if(!(cu>0))sem++});
+ G.Despesas+=n(p.outros);const varT=GRUPOS.reduce((s,g)=>s+G[g],0);
+ const mo=n(p.tempo)>0?n(p.tempo)/60*K.vh:n(p.maoObra),div=K.pm>0?K.fx/K.pm:0,imp=K.pm>0?K.impMes/K.pm:0,fixo=mo+div+imp;
+ return{G,varT,mo,div,imp,fixo,total:varT+fixo,pct:K.tx+K.impPct,K,sem}}
+const custoProd=p=>custoDet(p).total;
+const pctVenda=()=>{const K=CFGP();return K.tx+K.impPct};
 const saldoPed=p=>p.status==='Cancelado'||!can('lancamentos',1)?0:Math.max(0,total(p)-(C.rec[p.id]||0));
 /* ---- 1.6.0: lucro, contas a receber e aniversários ---- */
 const custoItem=it=>{const p=by('produtos',it.produtoId);if(p)return custoProd(p);return (it.comp||[]).reduce((s,c)=>s+n(c.qtd)*(C.cost[c.insumoId]||0),0)};
-const lucroPed=p=>{const its=p.itens||[],custo=its.reduce((s,it)=>s+n(it.qtd)*custoItem(it),0),receita=subtotal(p)-n(p.desconto),tx=receita*n(S.cfg.taxa)/100,lucro=receita-custo-tx;
+const lucroPed=p=>{const its=p.itens||[],custo=its.reduce((s,it)=>s+n(it.qtd)*custoItem(it),0),receita=subtotal(p)-n(p.desconto),tx=receita*pctVenda()/100,lucro=receita-custo-tx;
  return{custo,receita,lucro,pct:receita>0?lucro/receita*100:0,semCusto:its.filter(it=>!by('produtos',it.produtoId)&&!(it.comp||[]).length).length}};
 const r2=v=>Math.round(v*100)/100;
 /* parcelas pela condição de pagamento: "50% no pedido e 50% na entrega", "100% na entrega", "à vista"… */
@@ -338,6 +359,53 @@ const receber=p=>{if(p.status==='Cancelado')return null;let r=C.rec[p.id]||0;
 const aReceber=()=>can('lancamentos',1)?S.pedidos.map(p=>({p,r:receber(p)})).filter(x=>x.r&&x.r.falta>0).sort((a,b)=>String(a.r.prox.d).localeCompare(String(b.r.prox.d))):[];
 const vencBadge=d=>d<hoje()?['Vencido','bad']:d===hoje()?['Vence hoje','y']:['Vence '+fd(d).slice(0,5),''];
 /* ---- 1.7.0: telefone, linhas com ações, atrasos ---- */
+/* ---- 1.11.0: ficha técnica ---- */
+const fichaTool=o=>{const L=S.produtos.filter(p=>p.id!==o.id&&(p.comp||[]).length).sort(byNome);return `<div class="fttool">${L.length?`<select id="fcopy" aria-label="Copiar a ficha técnica de outro produto"><option value="">Copiar a ficha de outro produto…</option>${L.map(p=>`<option value="${esc(p.id)}">${esc((p.codigo?p.codigo+' — ':'')+p.nome)}</option>`).join('')}</select>`:''}<button type="button" class="btn sm" data-act="fichapdf">Ficha técnica (PDF)</button></div>`};
+const fichaAtual=f=>({...CUR.o,comp:readLines('comp'),tempo:n(f.tempo?.value),outros:n(f.outros?.value),preco:n(f.preco?.value)});
+function fichaRecalc(f){
+ $$('.ln[data-kind=comp] .li').forEach(r=>{const id=r.querySelector('select').value,i=by('insumos',id),re=n(r.querySelector('[data-f=rende]').value),q=r.querySelector('[data-f=qtd]');
+  if(re>0){q.value=dec4(1/re);q.readOnly=true}else q.readOnly=false;
+  const c={qtd:n(q.value),rende:re,perda:n(r.querySelector('[data-f=perda]').value)},cu=C.cost[id]||0,u=esc(i?.unidade||'un');
+  r.querySelector('output').innerHTML=i?`${grpIns(i)} · consumo real ${dec4(consumo(c))} ${u}${n(c.perda)?` (com ${num(c.perda)}% de perda)`:''} · <b>${cu>0?brl(consumo(c)*cu):'sem custo cadastrado'}</b>`:''});
+ const p=fichaAtual(f),D=custoDet(p),K=D.K,mg=String(f.margem?.value||'').trim()===''?K.mg:n(f.margem.value),dv=1-(D.pct+mg)/100,sug=dv>0?D.total/dv:0,pr=n(f.preco?.value),lu=pr>0?pr-D.total-pr*D.pct/100:0;
+ const R=(l,v,sm='')=>`<tr><td>${l}${sm?`<small>${sm}</small>`:''}</td><td class="${v?'':'z'}">${v?brl(v):'—'}</td></tr>`,av=[];
+ if(n(p.tempo)>0&&!K.vh)av.push('o <b>valor da hora</b>');
+ if(K.fx>0&&!K.pm)av.push(`a <b>produção média por mês</b> (para dividir ${brl(K.fx)} de custos fixos)`);
+ if(!K.fx&&!K.pm)av.push('os <b>custos fixos do mês</b> e a <b>produção média por mês</b>');
+ const H=`<table class="ctab"><tbody><tr class="ch"><td colspan="2">VARIÁVEL — ficha técnica</td></tr>${GRUPOS.map(g=>R(g,D.G[g],g==='Despesas'&&n(p.outros)?`inclui ${brl(p.outros)} de despesas extras`:'')).join('')}
+ <tr class="cst"><td>Subtotal variável</td><td>${brl(D.varT)}</td></tr><tr class="ch"><td colspan="2">FIXO — por peça</td></tr>
+ ${R('Mão de obra',D.mo,n(p.tempo)>0?`${num(p.tempo)} min × ${brl(K.vh)} por hora`:n(p.maoObra)?'valor antigo por unidade':'informe o tempo de produção')}
+ ${R('Custos diversos',D.div,K.pm>0?`${brl(K.fx)} por mês ÷ ${num(K.pm)} peças`:'')}
+ ${R('Impostos',D.imp,K.imp==='mensal'?`${brl(K.impMes)} por mês ÷ ${num(K.pm)} peças`:K.imp==='percentual'?'percentual sobre o preço, abaixo':'zerado por enquanto')}
+ <tr class="cst"><td>Subtotal fixo</td><td>${brl(D.fixo)}</td></tr><tr class="ctt"><td>CUSTO TOTAL</td><td>${brl(D.total)}</td></tr>
+ <tr class="ch"><td colspan="2">SOBRE O PREÇO</td></tr><tr><td>Taxa de recebíveis</td><td>${num(K.tx)}%</td></tr>${K.imp==='percentual'?`<tr><td>Impostos</td><td>${num(K.impPct)}%</td></tr>`:''}<tr><td>Margem desejada</td><td>${num(mg)}%</td></tr>
+ <tr class="cbg"><td>Preço sugerido</td><td>${dv>0&&D.total>0?brl(sug):'—'}</td></tr></tbody></table>
+ ${pr>0?`<p class="note">Com o preço atual (${brl(pr)}): lucro de <b class="${lu<0?'neg':'pos'}">${brl(lu)}</b> por peça (${num(lu/pr*100)}% do preço).</p>`:''}
+ ${D.sem?`<p class="note">${D.sem} matéria-prima(s) sem custo cadastrado — o custo fica menor que o real.</p>`:''}
+ ${av.length?`<p class="note">Para completar o cálculo, informe ${av.join(' e ')} em Empresa e dados › Custos e precificação.</p>`:''}
+ ${dv>0&&D.total>0?`<button type="button" class="btn sm" data-act="usesug" data-v="${sug}">Usar preço sugerido</button>`:''}`;
+ /* só redesenha se mudou: senão um toque no botão logo depois de digitar se perde */
+ const el=$('#calc');if(el&&el.dataset.h!==H){el.dataset.h=H;el.innerHTML=H}}
+async function pdfFicha(){const f=$('#mf'),p={...fichaAtual(f),codigo:normCod(f.codigo?.value),nome:String(f.nome?.value||'').trim(),categoria:f.categoria?.value||''};if(!p.nome){toast('Informe a descrição do produto');return}
+ toast('Gerando PDF…');let J;try{J=await getPDF()}catch{toast('Não foi possível carregar o gerador de PDF');return}
+ const d=new J({unit:'mm',format:'a4'}),NV=[45,47,135],GR=[92,92,92],D=custoDet(p),logo=await imgData('logo.png',false);let y=0;
+ const ensure=h=>{if(y+h>280){d.addPage();y=20}};
+ if(logo)d.addImage(logo.d,'PNG',14,10,22,22*logo.h/logo.w);
+ d.setFont('helvetica','bold');d.setFontSize(17);d.setTextColor(...NV);d.text('Ficha técnica',40,18);d.setFontSize(12);d.setTextColor(0);d.text(`${p.codigo||'—'}  ·  ${p.nome}`,40,25);
+ d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(...GR);d.text(`${p.categoria||'Sem categoria'}  ·  ${S.cfg.nome||'Estampas de A a Z'}  ·  emitida em ${fd(hoje())}`,40,30);
+ y=42;d.setFontSize(9);d.setTextColor(...NV);d.setFont('helvetica','bold');const X=[14,40,104,134,150,196];['Grupo','Matéria-prima','Consumo por un.','Perda','Consumo real','Custo'].forEach((t,k)=>d.text(t,X[k],y,k===5?{align:'right'}:undefined));
+ d.setDrawColor(...NV);d.setLineWidth(.5);d.line(14,y+2,196,y+2);y+=8;d.setFont('helvetica','normal');d.setTextColor(0);
+ const L=[...p.comp].map(c=>({c,i:by('insumos',c.insumoId)})).filter(x=>x.i).sort((a,b)=>GRUPOS.indexOf(grpIns(a.i))-GRUPOS.indexOf(grpIns(b.i)));
+ if(!L.length){d.text('Nenhuma matéria-prima na ficha.',14,y);y+=7}
+ L.forEach(({c,i})=>{const u=i.unidade||'un',nm=d.splitTextToSize(i.nome,60);ensure(6*nm.length+2);d.text(grpIns(i),X[0],y);d.text(nm,X[1],y);d.text(`${n(c.rende)>0?'rende '+num(c.rende)+' (':''}${dec4(n(c.rende)>0?1/n(c.rende):c.qtd)} ${u}${n(c.rende)>0?')':''}`,X[2],y);d.text(n(c.perda)?num(c.perda)+'%':'—',X[3],y);d.text(`${dec4(consumo(c))} ${u}`,X[4],y);d.text(C.cost[c.insumoId]>0?brl(consumo(c)*C.cost[c.insumoId]):'—',X[5],y,{align:'right'});y+=5*nm.length+2});
+ y+=2;d.setDrawColor(200);d.line(14,y,196,y);y+=7;
+ const T=(l,v,b)=>{ensure(7);d.setFont('helvetica',b?'bold':'normal');d.text(l,104,y);d.text(v,196,y,{align:'right'});y+=6};
+ GRUPOS.forEach(g=>T(g,D.G[g]?brl(D.G[g]):'—'));T('Subtotal variável',brl(D.varT),1);y+=2;
+ T(`Mão de obra${n(p.tempo)>0?` (${num(p.tempo)} min)`:''}`,D.mo?brl(D.mo):'—');T('Custos diversos (rateio)',D.div?brl(D.div):'—');T('Impostos',D.imp?brl(D.imp):'—');T('Subtotal fixo',brl(D.fixo),1);y+=2;T('CUSTO TOTAL',brl(D.total),1);
+ if(n(p.tempo)>0){y+=4;ensure(8);d.setFont('helvetica','normal');d.text(`Tempo de produção por unidade: ${num(p.tempo)} minutos.`,14,y)}
+ await baixar(`Ficha-tecnica-${p.codigo||'produto'}.pdf`,d.output('blob'))}
+function cfxCalc(){const el=$('#cfxres');if(!el)return;const tot=$$('#cfxl .cfxr [data-k=valor]').reduce((s,x)=>s+n(x.value),0),pm=n($('#c_producaoMes')?.value);el.innerHTML=`Total de custos fixos: <b>${brl(tot)}</b> por mês${pm>0?` · <b>${brl(tot/pm)}</b> por peça (÷ ${num(pm)} peças)`:' · informe a produção média para dividir por peça'}.`}
+const cfxRow=x=>`<div class="cfxr"><input class="cfxi" data-k="nome" placeholder="Ex.: internet, energia, contador" aria-label="Custo fixo" value="${esc(x.nome||'')}"><input class="cfxi" data-k="valor" inputmode="decimal" placeholder="R$ por mês" aria-label="Valor por mês" value="${x.valor!=null&&x.valor!==''?esc(dec(x.valor)):''}"><button type="button" class="btn sm" data-act="cfxdel" aria-label="Remover">×</button></div>`;
 /* ---- 1.10.0: código do produto (chave única, sugerida pela categoria) ---- */
 const normCod=v=>norm(String(v||'')).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const prefCod=cat=>{const w=norm(String(cat||'')).toUpperCase().replace(/[^A-Z ]/g,'').trim();return w?w.replace(/ /g,'').slice(0,3).padEnd(3,'X'):'PRD'};
@@ -386,9 +454,9 @@ const SP={
  clientes:[['nome','Nome','text',1],['tipo','Tipo','sel',0,['Pessoa física','Empresa']],['whatsapp','WhatsApp','tel'],['email','E-mail','email'],['instagram','Instagram','text'],['documento','CPF/CNPJ','text'],['contato','Pessoa de contato','text'],['cidade','Cidade','text'],['endereco','Endereço','text'],['aniversario','Aniversário','date'],['origem','Como conheceu','sel',0,['','Instagram','WhatsApp','Indicação','Feira/evento','Loja parceira','Outro']],['obs','Observações','area']],
  categorias:[['nome','Nome da categoria','text',1],['descricao','Descrição (opcional)','area'],['ativa','Ativa (aparece na escolha do produto)','sel',0,['Sim','Não']]],
  fornecedores:[['nome','Nome','text',1],['oque','O que fornece','text'],['contato','Pessoa de contato','text'],['whatsapp','WhatsApp','tel'],['email','E-mail','email'],['site','Site ou loja','url'],['obs','Observações','area']],
- insumos:[['nome','Insumo','text',1],['categoria','Categoria','list',0,['Camisetas','Canecas','Papel e tinta','Embalagem','Brindes','Outros']],['unidade','Unidade','sel',0,['un','folha','m','ml','kg','pct']],['custo','Custo por unidade (até a 1ª compra)','money'],['saldoInicial','Saldo inicial / ajuste','num'],['minimo','Estoque mínimo','num'],['fornecedorId','Fornecedor principal','ref',0,'fornecedores'],['obs','Observações','area']],
+ insumos:[['nome','Matéria-prima / insumo','text',1],['categoria','Grupo na ficha técnica','sel',0,GRUPOS],['unidade','Unidade','sel',0,['un','folha','m','ml','kg','pct']],['custo','Custo por unidade (até a 1ª compra)','money'],['saldoInicial','Saldo inicial / ajuste','num'],['minimo','Estoque mínimo','num'],['fornecedorId','Fornecedor principal','ref',0,'fornecedores'],['obs','Observações','area']],
  lancamentos:[['tipo','Tipo','sel',1,[['entrada','Entrada'],['saida','Saída']]],['data','Data','date',1],['descricao','Descrição','text',1],['categoria','Categoria','list',0,[...CAT_E,...CAT_S]],['valor','Valor (R$)','money',1],['pago','Situação','sel',0,[['s','Pago / recebido'],['n','Pendente']]],['vencimento','Vencimento (se pendente)','date'],['forma','Forma','sel',0,['','Pix','Dinheiro','Cartão de crédito','Cartão de débito','Transferência','Boleto']]],
- produtos:[['codigo','Código','text',1],['nome','Descrição','text',1],['categoria','Categoria','sel',0,v=>catOpts(v)],['preco','Preço de venda (R$)','money'],['margem','Margem desejada (%)','num'],['maoObra','Mão de obra por unidade (R$)','money'],['outros','Outros custos por unidade (R$)','money'],['ativo','Ativo no catálogo','sel',0,['Sim','Não']],['descricao','Detalhes para a proposta e o catálogo','area']],
+ produtos:[['codigo','Código','text',1],['nome','Descrição','text',1],['categoria','Categoria','sel',0,v=>catOpts(v)],['preco','Preço de venda (R$)','money'],['margem','Margem desejada (%)','num'],['tempo','Tempo de produção por unidade (minutos)','num'],['maoObra','Mão de obra por unidade (R$) — antigo','money'],['outros','Despesas extras por unidade (R$)','money'],['ativo','Ativo no catálogo','sel',0,['Sim','Não']],['descricao','Detalhes para a proposta e o catálogo','area']],
  orcamentos:[['clienteId','Cliente','ref',0,'clientes'],['data','Data','date',1],['validadeDias','Validade (dias)','num'],['prazo','Prazo de entrega','text'],['status','Situação','sel',0,ST_ORC],['entregaTipo','Entrega','sel',0,['Cliente retira','Entrega no endereço do cliente']],['endereco','Endereço de entrega','text'],['desconto','Desconto (R$)','money'],['frete','Frete / entrega (R$)','money'],['condicoes','Condições de pagamento','area'],['obs','Observações','area']],
  pedidos:[['clienteId','Cliente','ref',0,'clientes'],['data','Data do pedido','date',1],['entrega','Data de entrega','date'],['status','Situação','sel',0,ST_PED],['desconto','Desconto (R$)','money'],['frete','Frete / entrega (R$)','money'],['entregaTipo','Entrega','sel',0,['Cliente retira','Entrega no endereço do cliente']],['endereco','Endereço de entrega','text'],['condicoes','Condições de pagamento','area'],['obs','Observações (arte, tamanhos, cores)','area']],
  compras:[['data','Data','date',1],['fornecedorId','Fornecedor','ref',0,'fornecedores'],['frete','Frete (R$)','money'],['pago','Situação','sel',0,[['s','Paga'],['n','A pagar']]],['vencimento','Vencimento (se a pagar)','date'],['obs','Observações','area']]
@@ -411,13 +479,13 @@ function readForm(form,col,base){const o={...base};SP[col].forEach(([k,,t])=>{co
 function lineRow(kind,it={}){
  const del=`<button type="button" class="x" data-act="rmline" aria-label="Remover item">×</button>`;
  if(kind==='venda')return `<div class="li"><select data-f="produtoId" aria-label="Produto"><option value="">Item avulso (sem cadastro)</option>${opts('produtos',it.produtoId,x=>`${x.codigo?x.codigo+' — ':''}${x.nome}`)}</select>${del}<input data-f="descricao" placeholder="Descrição do item" aria-label="Descrição" value="${esc(it.descricao)}"><label class="mini"><span>Quantidade</span><span class="step"><button type="button" data-act="qm" aria-label="Diminuir">−</button><input data-f="qtd" inputmode="decimal" aria-label="Quantidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"><button type="button" data-act="qp" aria-label="Aumentar">+</button></span></label><label class="mini"><span>Preço unitário (R$)</span><input data-f="preco" inputmode="decimal" placeholder="0,00" aria-label="Preço unitário" value="${esc(it.preco!=null&&it.preco!==''?dec(it.preco):'')}"></label><output></output></div>`;
- if(kind==='comp')return `<div class="li"><select data-f="insumoId" aria-label="Insumo"><option value="">Escolha o insumo</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'})`)}</select>${del}<label class="mini"><span>Qtd por unidade</span><input data-f="qtd" inputmode="decimal" aria-label="Quantidade por unidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"></label><output style="align-self:end;padding-bottom:12px"></output></div>`;
+ if(kind==='comp'){const r=n(it.rende);return `<div class="li lic"><select data-f="insumoId" aria-label="Matéria-prima"><option value="">Escolha a matéria-prima</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'}) · ${grpIns(x)}`)}</select>${del}<label class="mini"><span>Consumo por unidade</span><input data-f="qtd" inputmode="decimal" aria-label="Consumo por unidade" value="${esc(r>0?dec4(1/r):it.qtd!=null?dec4(it.qtd):'1')}"${r>0?' readonly':''}></label><label class="mini"><span>ou rende (peças)</span><input data-f="rende" inputmode="decimal" placeholder="—" aria-label="Quantas peças uma unidade rende" value="${r>0?esc(dec(r)):''}"></label><label class="mini"><span>Perda (%)</span><input data-f="perda" inputmode="decimal" placeholder="0" aria-label="Perda em porcentagem" value="${n(it.perda)?esc(dec(it.perda)):''}"></label><output></output></div>`}
  return `<div class="li"><select data-f="insumoId" aria-label="Insumo"><option value="">Escolha o insumo</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'})`)}</select>${del}<label class="mini"><span>Quantidade</span><input data-f="qtd" inputmode="decimal" aria-label="Quantidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"></label><label class="mini"><span>Valor total (R$)</span><input data-f="valor" inputmode="decimal" placeholder="0,00" aria-label="Valor total" value="${esc(it.valor!=null&&it.valor!==''?dec(it.valor):'')}"></label><output></output></div>`;
 }
-const lines=(kind,items,lab)=>`<div><p class="sub">${lab}</p><div class="ln" data-kind="${kind}">${(items||[]).map(it=>lineRow(kind,it)).join('')}</div><button type="button" class="btn sm" data-act="addline" data-kind="${kind}">+ Adicionar ${kind==='comp'?'insumo':'item'}</button></div>`;
+const lines=(kind,items,lab)=>`<div><p class="sub">${lab}</p><div class="ln" data-kind="${kind}">${(items||[]).map(it=>lineRow(kind,it)).join('')}</div><button type="button" class="btn sm" data-act="addline" data-kind="${kind}">+ Adicionar ${kind==='comp'?'matéria-prima':'item'}</button></div>`;
 function readLines(kind){return $$(`.ln[data-kind="${kind}"] .li`).map(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`)?.value.trim()??'';
- if(kind==='venda'){const p=by('produtos',g('produtoId'));return{produtoId:p?p.id:'',descricao:g('descricao')||p?.nome||'',qtd:n(g('qtd')),preco:n(g('preco')),comp:p?(p.comp||[]).map(c=>({insumoId:c.insumoId,qtd:n(c.qtd)})):[]}}
- if(kind==='comp')return{insumoId:g('insumoId'),qtd:n(g('qtd'))};
+ if(kind==='venda'){const p=by('produtos',g('produtoId'));return{produtoId:p?p.id:'',descricao:g('descricao')||p?.nome||'',qtd:n(g('qtd')),preco:n(g('preco')),comp:p?(p.comp||[]).map(c=>({insumoId:c.insumoId,qtd:consumo(c)})):[]}}
+ if(kind==='comp'){const r=n(g('rende')),o={insumoId:g('insumoId'),qtd:r>0?1/r:n(g('qtd'))};if(r>0)o.rende=r;if(n(g('perda')))o.perda=n(g('perda'));return o}
  return{insumoId:g('insumoId'),qtd:n(g('qtd')),valor:n(g('valor'))}}).filter(it=>kind==='venda'?(it.descricao&&it.qtd>0):(it.insumoId&&it.qtd>0))}
 
 /* ---------- editores ---------- */
@@ -440,11 +508,11 @@ const ED={
  clientes:o=>{let x='';if(o.id){const ps=S.pedidos.filter(p=>p.clienteId===o.id&&p.status!=='Cancelado').sort((a,b)=>String(b.data).localeCompare(String(a.data)));const tt=ps.reduce((s,p)=>s+total(p),0);const wa=String(o.whatsapp||'').replace(/\D/g,'');
   x=`<div><p class="sub">Histórico</p><div class="hist"><span>${ps.length} pedido(s) · ${brl(tt)} comprados${ps[0]?` · último em ${fd(ps[0].data)}`:''}</span>${ps.slice(0,6).map(p=>`<span class="mu">#${pad(p.numero)} · ${fd(p.data)} · ${brl(total(p))} · ${esc(p.status)}</span>`).join('')}</div>${wa.length>=10?`<p style="margin-top:10px"><a class="wa" href="https://wa.me/${wa.length<=11?'55'+wa:wa}" target="_blank" rel="noopener">Conversar no WhatsApp</a></p>`:''}</div>`}
   return{t:o.id?o.nome:'Novo cliente',b:F('clientes',o,SP.clientes.map(s=>s[0]))+x,ft:foot(o)}},
- insumos:o=>({t:o.id?o.nome:'Novo insumo',b:(o.id?`<div class="calc"><div class="cr"><span>Saldo atual</span><b>${num(C.sal[o.id])} ${esc(o.unidade||'un')}</b></div><div class="cr"><span>Custo atual (última compra)</span><b>${brl(C.cost[o.id])}</b></div></div>`:'')+F('insumos',o,SP.insumos.map(s=>s[0]))+`<p class="note">O saldo soma as compras e desconta os insumos dos pedidos que entram em produção.</p>`,ft:foot(o)}),
+ insumos:o=>({t:o.id?o.nome:'Novo insumo',b:(o.id?`<div class="calc"><div class="cr"><span>Saldo atual</span><b>${num(C.sal[o.id])} ${esc(o.unidade||'un')}</b></div><div class="cr"><span>Custo atual (última compra)</span><b>${brl(C.cost[o.id])}</b></div></div>`:'')+F('insumos',{...o,categoria:grpIns(o)},SP.insumos.map(s=>s[0]))+`<p class="note">O saldo soma as compras e desconta os insumos dos pedidos que entram em produção.</p>`,ft:foot(o)}),
  categorias:o=>({t:o.id?o.nome:'Nova categoria',b:F('categorias',o,['nome','descricao','ativa'])+(o.id?`<p class="note">${nProdCat(o.nome)} produto(s) nesta categoria${nProdCat(o.nome)?' — se mudar o nome, eles são atualizados juntos':''}.</p>`:''),ft:foot(o)}),
  fornecedores:o=>({t:o.id?o.nome:'Novo fornecedor',b:F('fornecedores',o,SP.fornecedores.map(s=>s[0])),ft:foot(o)}),
  lancamentos:o=>({t:o.id?'Editar lançamento':(o.tipo==='saida'?'Nova saída':'Nova entrada'),b:F('lancamentos',o,SP.lancamentos.map(s=>s[0]))+(o.pedidoId?`<p class="note">Pagamento do pedido #${pad(by('pedidos',o.pedidoId)?.numero)}.</p>`:''),ft:foot(o)}),
- produtos:o=>({t:o.id?o.nome:'Novo produto',b:F('produtos',o,['codigo','nome','categoria','preco','margem'])+lines('comp',o.comp,'Insumos usados por unidade')+F('produtos',o,['maoObra','outros','ativo','descricao'])+`<div class="calc" id="calc"></div>`,ft:foot(o)}),
+ produtos:o=>({t:o.id?o.nome:'Novo produto',b:F('produtos',o,['codigo','nome','categoria','preco','margem'])+fichaTool(o)+lines('comp',[...(o.comp||[])].sort((a,b)=>GRUPOS.indexOf(grpIns(by('insumos',a.insumoId)))-GRUPOS.indexOf(grpIns(by('insumos',b.insumoId)))),'Ficha técnica — matérias-primas para 1 unidade')+F('produtos',o,['tempo','outros','ativo','descricao'])+(n(o.maoObra)&&!n(o.tempo)?`<p class="note">Este produto tinha mão de obra de ${brl(o.maoObra)} por unidade. Informe o tempo de produção para o sistema calcular pela hora; enquanto o tempo estiver vazio, vale o valor antigo.</p>`:'')+`<p class="sub" style="margin-top:16px">Custo do produto</p><div class="calc" id="calc"></div>`,ft:foot(o)}),
  orcamentos:o=>({t:o.id?`Proposta ${fmtProp(o)}`:'Nova proposta',b:cliField(o)+F('orcamentos',o,['data','validadeDias','prazo','status'])+lines('venda',o.itens,'Fornecimento')+F('orcamentos',o,['desconto','frete'])+`<div class="tot" id="tot"></div>`+arteBox(o,true)+F('orcamentos',o,['entregaTipo','endereco','condicoes','obs']),
   ft:foot(o,`<button type="button" class="btn wa2" data-act="waorc">WhatsApp</button><button type="button" class="btn" data-act="copy">Copiar texto</button><button type="button" class="btn" data-act="pdf">PDF</button>${o.pedidoId&&by('pedidos',o.pedidoId)?`<button type="button" class="btn" data-act="aprovar">Ver pedido</button>`:`<button type="button" class="btn mag" data-act="aprovar">Aprovar e gerar pedido</button>`}`,true)}),
  pedidos:o=>{const pays=o.id?S.lancamentos.filter(l=>l.pedidoId===o.id).sort((a,b)=>String(a.data).localeCompare(String(b.data))):[];
@@ -569,9 +637,7 @@ function recalc(){if(!CUR)return;const c=CUR.col,f=$('#mf')?.elements;if(!f)retu
   $('#tot').innerHTML=h;{const ft=$('#ftot');if(ft){const rc2=c==='pedidos'&&CUR.id&&can('lancamentos',1)?(C.rec[CUR.id]||0):0;ft.innerHTML=`Total <b>${brl(t)}</b>${c==='pedidos'&&CUR.id&&can('lancamentos',1)&&t-rc2>0.004?` · falta ${brl(t-rc2)}`:''}`}}
   if(c==='orcamentos'){const ta=f.condicoes,q=$$('.ln[data-kind=venda] [data-f=qtd]').reduce((s,x)=>s+n(x.value),0),A=S.cfg.condicoes||'50% no pedido e 50% na entrega',B=S.cfg.condicoesMenor||'100% na entrega';if(ta&&!ta.dataset.t&&(!ta.value||ta.value===A||ta.value===B))ta.value=q>=(n(S.cfg.condQtd)||3)?A:B}
   const en=f.endereco;if(en&&!en.value&&f.entregaTipo&&f.entregaTipo.value!=='Cliente retira'){const cl=findCli(f.cliNome?.value);if(cl?.endereco)en.value=cl.endereco}}
- if(c==='produtos'){let ci=0;$$('.ln[data-kind=comp] .li').forEach(r=>{const id=r.querySelector('select').value;const v=n(r.querySelector('[data-f=qtd]').value)*(C.cost[id]||0);ci+=v;r.querySelector('output').textContent=id?'Custo: '+brl(v):''});
-  const custo=ci+n(f.maoObra.value)+n(f.outros.value),tx=n(S.cfg.taxa),mg=n(f.margem.value),dv=1-(mg+tx)/100,sug=dv>0?custo/dv:0,pr=n(f.preco.value),mr=pr>0?(pr-custo-pr*tx/100)/pr*100:0;
-  $('#calc').innerHTML=`<div class="cr"><span>Insumos</span><span>${brl(ci)}</span></div><div class="cr"><span>Mão de obra + outros</span><span>${brl(n(f.maoObra.value)+n(f.outros.value))}</span></div><div class="cr"><span>Custo por unidade</span><b>${brl(custo)}</b></div><div class="cr big"><span>Preço sugerido</span><span>${dv>0?brl(sug):'—'}</span></div><p class="note">Margem de ${num(mg)}%${tx?` + ${num(tx)}% de taxa de cartão`:''}. ${pr>0?`Com o preço atual (${brl(pr)}) a margem real é <b class="${mr<0?'neg':''}">${num(mr)}%</b>.`:''}</p>${dv>0&&custo>0?`<button type="button" class="btn sm" data-act="usesug" data-v="${sug}">Usar preço sugerido</button>`:''}`}
+ if(c==='produtos'){fichaRecalc(f)}
  if(c==='compras'){let t=0;$$('.ln[data-kind=compra] .li').forEach(r=>{const q=n(r.querySelector('[data-f=qtd]').value),v=n(r.querySelector('[data-f=valor]').value);t+=v;r.querySelector('output').textContent=q&&v?'Custo unitário: '+brl(v/q):''});$('#tot').innerHTML=`<b>Total ${brl(t+n(f.frete.value))}</b>`}
 }
 
@@ -722,14 +788,14 @@ clientes(){const tt={},AN={};aniv(7).forEach(x=>AN[x.c.id]=x.dias);S.pedidos.for
  const L=[...S.clientes].filter(c=>match('cli',`${c.nome} ${c.whatsapp} ${c.email} ${c.cidade} ${c.instagram}`)).sort(Q.cs==='Quem mais compra'?(a,b)=>(tt[b.id]||0)-(tt[a.id]||0):byNome);
  return head('Clientes',`${S.clientes.length} cadastrado(s)`,addBtn('clientes','Cliente'))+chips('cs',['A–Z','Quem mais compra'],Q.cs||'A–Z')+srchBox('cli','Buscar nome, WhatsApp, cidade')+
  list(L.map(c=>rowAct({col:'clientes',id:c.id,acts:waNum(c.whatsapp)?`<button type="button" class="btn sm wa2" data-act="wacli" data-id="${esc(c.id)}">WhatsApp</button>`:'',t:c.nome,s:[fmtTel(c.whatsapp),c.cidade,c.instagram].filter(Boolean).map(esc).join(' · '),r:tt[c.id]?brl(tt[c.id]):'',b:AN[c.id]!==undefined?(AN[c.id]===0?'🎂 Aniversário hoje':'🎂 '+anivTxt({dias:AN[c.id],d:addDias(hoje(),AN[c.id])})):c.tipo==='Empresa'?'Empresa':'',bc:AN[c.id]!==undefined?'y':''})),'Nenhum cliente. Cadastre ou importe da planilha em “Empresa e dados”.')},
-produtos(){const tx=n(S.cfg.taxa),cs=[...new Set(S.produtos.map(p=>String(p.categoria||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),fc=cs.includes(Q.prc)||Q.prc==='Sem categoria'?Q.prc:'Todas';
+produtos(){const tx=pctVenda(),cs=[...new Set(S.produtos.map(p=>String(p.categoria||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),fc=cs.includes(Q.prc)||Q.prc==='Sem categoria'?Q.prc:'Todas';
  const L=[...S.produtos].filter(p=>fc==='Todas'||(fc==='Sem categoria'?!String(p.categoria||'').trim():String(p.categoria||'').trim()===fc)).filter(p=>match('pro',`${p.codigo||''} ${p.nome} ${p.categoria}`)).sort(byNome);
  return head('Produtos e preços','Custo calculado pelos insumos, mão de obra e taxas',`<a class="btn" href="#categorias">Categorias</a>`+addBtn('produtos','Produto'))+(cs.length?chips('prc',['Todas',...cs,...(S.produtos.some(p=>!String(p.categoria||'').trim())?['Sem categoria']:[])],fc):'')+srchBox('pro','Buscar por código ou descrição')+
  list(L.map(p=>{const c=custoProd(p),pr=n(p.preco),mr=pr>0?(pr-c-pr*tx/100)/pr*100:0;return row({col:'produtos',id:p.id,t:`${p.codigo?p.codigo+' · ':''}${p.nome}`,s:`${p.codigo?'':'<b class="neg">sem código</b> · '}${p.categoria?esc(p.categoria)+' · ':''}custo ${brl(c)}${p.ativo==='Não'?' · inativo':''}`,r:pr?brl(pr):'Sem preço',b:pr?`margem ${num(mr)}%`:'',bc:mr<20?'bad':mr<40?'y':'ok'})}),'Nenhum produto. Cadastre os insumos primeiro para calcular o custo.')},
 estoque(){const val=S.insumos.reduce((s,i)=>s+Math.max(0,C.sal[i.id]||0)*(C.cost[i.id]||0),0);const low=S.insumos.filter(i=>n(i.minimo)>0&&(C.sal[i.id]||0)<=n(i.minimo)).length;
  const L=[...S.insumos].filter(i=>match('ins',`${i.nome} ${i.categoria}`)).sort(byNome);
  return head('Estoque de insumos',`${S.insumos.length} insumo(s) · ${brl(val)} em estoque${low?` · ${low} abaixo do mínimo`:''}`,addBtn('compras','Compra')+addBtn('insumos','Insumo'))+srchBox('ins','Buscar insumo')+
- list(L.map(i=>{const s=C.sal[i.id]||0,u=esc(i.unidade||'un');return row({col:'insumos',id:i.id,t:i.nome,s:`${i.categoria?esc(i.categoria)+' · ':''}${brl(C.cost[i.id])}/${u}`,r:`${num(s)} ${u}`,b:s<=0&&(n(i.minimo)>0||s<0)?'Zerado':n(i.minimo)>0&&s<=n(i.minimo)?'Baixo':'',bc:'bad'})}),'Nenhum insumo cadastrado.')},
+ list(L.map(i=>{const s=C.sal[i.id]||0,u=esc(i.unidade||'un');return row({col:'insumos',id:i.id,t:i.nome,s:`${grpIns(i)} · ${brl(C.cost[i.id])}/${u}`,r:`${num(s)} ${u}`,b:s<=0&&(n(i.minimo)>0||s<0)?'Zerado':n(i.minimo)>0&&s<=n(i.minimo)?'Baixo':'',bc:'bad'})}),'Nenhum insumo cadastrado.')},
 compras(){const m=hoje().slice(0,7);const tm=S.compras.filter(c=>ym(c.data)===m).reduce((s,c)=>s+totCompra(c),0);const ap=S.compras.filter(c=>c.pago===false).reduce((s,c)=>s+totCompra(c),0);
  const L=[...S.compras].sort((a,b)=>String(b.data).localeCompare(String(a.data)));
  return head('Compras',`${brl(tm)} em ${MESL[+m.slice(5)-1]}${ap?` · ${brl(ap)} a pagar`:''}`,addBtn('compras','Compra'))+
@@ -767,10 +833,17 @@ perfil(){const u=ME(),p=(k,l,t='text',ph='')=>`<label class="fl" for="p_${k}"><s
  <p class="note" style="margin-bottom:12px">E-mail e nível de acesso só podem ser alterados por um administrador.</p><button class="btn pri" data-act="saveperfil">Salvar perfil</button></div>
  <div class="card"><h2>Ordem do menu</h2><p class="note">Use as setas para deixar no topo o que você mais usa. No celular, os 4 primeiros ficam na barra de baixo.</p><div class="mord">${navOrd().filter(([k])=>navOK(k)).map(([k,l],i,a)=>`<div class="mi"><b>${i+1}</b><span>${l}</span><button type="button" data-act="mup" data-k="${k}" aria-label="Subir ${l}"${i===0?' disabled':''}>↑</button><button type="button" data-act="mdown" data-k="${k}" aria-label="Descer ${l}"${i===a.length-1?' disabled':''}>↓</button></div>`).join('')}</div><div class="acts"><button class="btn pri" data-act="savemenu">Salvar ordem</button><button class="btn" data-act="resetmenu">Ordem padrão</button></div></div>
  <div class="card"><h2>Alterar senha</h2><div class="fg" style="margin:12px 0;grid-template-columns:minmax(0,1fr)"><label class="fl" for="s_atual"><span>Senha atual</span><input id="s_atual" type="password" autocomplete="current-password"></label><label class="fl" for="s_nova"><span>Nova senha (mínimo 6 caracteres)</span><input id="s_nova" type="password" autocomplete="new-password"></label><label class="fl" for="s_conf"><span>Repita a nova senha</span><input id="s_conf" type="password" autocomplete="new-password"></label></div><button class="btn" data-act="senha">Alterar senha</button></div></div>`},
-empresa(){const c=S.cfg,i=(k,l,t='text',ph='')=>`<label class="fl" for="c_${k}"><span>${l}</span><input id="c_${k}" data-c="${k}" type="${t}"${t==='text'&&/taxa|margem|validade|lim|condQtd/.test(k)?' inputmode="decimal"':''} placeholder="${ph}" value="${esc(c[k]??'')}"></label>`;
+empresa(){const c=S.cfg,i=(k,l,t='text',ph='')=>`<label class="fl" for="c_${k}"><span>${l}</span><input id="c_${k}" data-c="${k}" type="${t}"${t==='text'&&/taxa|margem|validade|lim|condQtd|valorHora|producaoMes|imposto/.test(k)?' inputmode="decimal"':''} placeholder="${ph}" value="${esc(c[k]??'')}"></label>`;
  const y=+hoje().slice(0,4);const sp=SP[Q.imp];
- return head('Empresa e dados','Configurações usadas nas propostas, preços e no painel')+
- `<div class="card" style="margin-bottom:18px"><h2>Dados da empresa</h2><div class="fg" style="margin:10px 0">${i('nome','Nome','text','Estampas de A a Z')}${i('slogan','Slogan','text','Estampando seus sonhos')}${i('responsaveis','Contato na proposta','text','Renan Lopes')}${i('whatsapp','Telefone / WhatsApp','tel')}${i('email','E-mail','email')}${i('cidade','Endereço (cidade)','text','São Paulo-SP')}${i('instagram','Instagram','text','@estampasdeaaz')}${i('facebook','Facebook')}${i('pix','Chave Pix')}${i('cnpj','CNPJ (quando formalizar)')}${i('prazo','Prazo de entrega padrão','text','1 semana')}${i('condQtd','Pagamento parcelado a partir de (peças)','text','3')}${i('condicoes','Condição a partir dessa quantidade','text','50% no pedido e 50% na entrega')}${i('condicoesMenor','Condição abaixo dessa quantidade','text','100% na entrega')}${i('agradecimento','Mensagem de agradecimento da proposta','text','Agradecemos a oportunidade…')}${i('validadeDias','Validade da proposta (dias)','text','15')}${i('margem','Margem padrão dos produtos (%)','text','50')}${i('taxa','Taxa média de cartão/maquininha (%)','text','0')}</div>
+ const cfx=Array.isArray(c.custosFixos)&&c.custosFixos.length?c.custosFixos:[{}],it=c.impostoTipo||'nenhum';
+ const cpc=`<div class="card" style="margin-bottom:18px" id="cpc"><h2>Custos e precificação</h2><p class="note">Usados no custo de cada produto, no formato da planilha: <b>variável</b> pela ficha técnica, <b>fixo</b> dividido por peça e <b>taxas</b> sobre o preço. O frete de entrega continua no pedido, cobrado do cliente.</p>
+ <div class="fg" style="margin:10px 0">${i('valorHora','Valor da hora de mão de obra (R$)','text','25,00')}${i('producaoMes','Produção média por mês (peças)','text','300')}${i('taxa','Taxa média de recebíveis (%)','text','0')}${i('margem','Margem desejada padrão (%)','text','50')}
+ <label class="fl" for="c_impostoTipo"><span>Impostos</span><select id="c_impostoTipo" data-c="impostoTipo">${[['nenhum','Zero (informal, por enquanto)'],['mensal','Valor fixo por mês (ex.: DAS do MEI)'],['percentual','Percentual sobre a venda (ex.: Simples)']].map(([v,l])=>`<option value="${v}"${it===v?' selected':''}>${l}</option>`).join('')}</select></label>${it==='mensal'?i('impostoValor','Impostos por mês (R$)','text','82,05'):''}${it==='percentual'?i('impostoPct','Impostos sobre a venda (%)','text','6'):''}</div>
+ <p class="sub">Custos fixos do mês (custos diversos)</p><div id="cfxl">${cfx.map(cfxRow).join('')}</div><button type="button" class="btn sm" data-act="cfxadd">+ Adicionar custo fixo</button>
+ <p class="note" id="cfxres" style="margin:12px 0">${(()=>{const t=cfx.reduce((s,x)=>s+n(x.valor),0),pm=n(c.producaoMes);return `Total de custos fixos: <b>${brl(t)}</b> por mês${pm>0?` · <b>${brl(t/pm)}</b> por peça (÷ ${num(pm)} peças)`:' · informe a produção média para dividir por peça'}.`})()}</p>
+ <button class="btn pri" data-act="savecfg">Salvar custos</button></div>`;
+ return head('Empresa e dados','Configurações usadas nas propostas, preços e no painel')+cpc+
+ `<div class="card" style="margin-bottom:18px"><h2>Dados da empresa</h2><div class="fg" style="margin:10px 0">${i('nome','Nome','text','Estampas de A a Z')}${i('slogan','Slogan','text','Estampando seus sonhos')}${i('responsaveis','Contato na proposta','text','Renan Lopes')}${i('whatsapp','Telefone / WhatsApp','tel')}${i('email','E-mail','email')}${i('cidade','Endereço (cidade)','text','São Paulo-SP')}${i('instagram','Instagram','text','@estampasdeaaz')}${i('facebook','Facebook')}${i('pix','Chave Pix')}${i('cnpj','CNPJ (quando formalizar)')}${i('prazo','Prazo de entrega padrão','text','1 semana')}${i('condQtd','Pagamento parcelado a partir de (peças)','text','3')}${i('condicoes','Condição a partir dessa quantidade','text','50% no pedido e 50% na entrega')}${i('condicoesMenor','Condição abaixo dessa quantidade','text','100% na entrega')}${i('agradecimento','Mensagem de agradecimento da proposta','text','Agradecemos a oportunidade…')}${i('validadeDias','Validade da proposta (dias)','text','15')}</div>
  <p class="sub" style="margin-top:6px">Teto de faturamento do MEI</p><div class="fg" style="margin-bottom:10px">${[y,y+1,y+2].map(a=>i('lim'+a,`Limite ${a} (R$)`,'text',String(LIM[a]||140000))).join('')}</div>
  <p class="note" style="margin-bottom:12px">Pela Lei Complementar 238/2026, o teto do MEI é R$ 81 mil em 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028. O painel compara as vendas do ano com esse teto. O MEI fica no nome de uma pessoa só e não admite sócio; para vocês dois serem sócios formalmente, o caminho costuma ser uma ME — vale confirmar com um contador.</p>
  <button class="btn pri" data-act="savecfg">Salvar dados</button></div>
@@ -847,6 +920,9 @@ document.addEventListener('click',async e=>{
  else if(a==='waniv'){const c=by('clientes',b.dataset.id);if(c)abrirWA(c.whatsapp,msgAniv(c))}
  else if(a==='catimp'){const ex=new Set(S.categorias.map(c=>norm(String(c.nome)).trim()));const novos=(b.dataset.v==='sug'?CAT_SUG:catUsadas()).filter(x=>!ex.has(norm(x).trim()));b.disabled=true;try{for(const nm of novos)await put('categorias',null,{nome:nm,ativa:'Sim',descricao:''});toast(`${novos.length} categoria(s) criada(s)`)}catch(er){toast(errMsg(er));b.disabled=false}}
  else if(a==='newcat')editCat(null);
+ else if(a==='fichapdf')pdfFicha();
+ else if(a==='cfxadd'){$('#cfxl').insertAdjacentHTML('beforeend',cfxRow({}));cfgDirty=true;$('#cfxl .cfxr:last-child input').focus()}
+ else if(a==='cfxdel'){b.closest('.cfxr').remove();cfgDirty=true;cfxCalc()}
  else if(a==='vercat'){const p=by('produtos',b.dataset.id);if(p)verCat(p)}
  else if(a==='editcat'){const p=by('produtos',CUR.id);closeM();editCat(p)}
  else if(a==='vercatid'){const p=by('produtos',CUR.id);closeM();if(p)verCat(p)}
@@ -868,7 +944,7 @@ document.addEventListener('click',async e=>{
  else if(a==='go'){/* troca a entrada do histórico da janela pela tela escolhida, sem o 'voltar' que desfazia a navegação */const v=b.dataset.v,tinha=MH;closeM(true);try{tinha?history.replaceState(null,'','#'+v):history.pushState(null,'','#'+v)}catch{location.hash=v;return}irPara()}
  else if(a==='chip'){Q[b.dataset.k]=b.dataset.v;render()}
  else if(a==='mes'){Q.fm=shiftM(Q.fm,+b.dataset.d);render()}
- else if(a==='savecfg'){if(!DB){toast(errMsg({code:'offline'}));return}const o={...S.cfg};$$('[data-c]').forEach(el=>{o[el.dataset.c]=el.value.trim()});try{await DB.doc('config/empresa').set(o);S.cfg=o;cfgDirty=false;toast('Dados salvos');render()}catch(er){toast(errMsg(er))}}
+ else if(a==='savecfg'){if(!DB){toast(errMsg({code:'offline'}));return}const o={...S.cfg};$$('[data-c]').forEach(el=>{o[el.dataset.c]=el.value.trim()});if($('#cfxl'))o.custosFixos=$$('#cfxl .cfxr').map(r=>({nome:r.querySelector('[data-k=nome]').value.trim(),valor:n(r.querySelector('[data-k=valor]').value)})).filter(x=>x.nome||x.valor);try{await DB.doc('config/empresa').set(o);S.cfg=o;cfgDirty=false;toast('Dados salvos');render()}catch(er){toast(errMsg(er))}}
  else if(a==='import'){if(!DB){toast(errMsg({code:'offline'}));return}importar()}
  else if(a==='exp')exportar(b.dataset.k);
  else if(a==='restore'){if(!DB){toast(errMsg({code:'offline'}));return}const fl=$('#bkFile').files[0];if(!fl){toast('Escolha o arquivo de backup (.json)');return}if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar restauração';return}restaurar(fl,b)}
@@ -883,13 +959,15 @@ document.addEventListener('drop',e=>{const k=e.target.closest?.('.kcol');if(!k)r
 document.addEventListener('keydown',e=>{const r=e.target;if((r.classList?.contains('ra')||r.classList?.contains('kc'))&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset?.q!==undefined){Q['q_'+t.dataset.q]=t.value;render();return}
- if(t.dataset?.c||t.dataset?.p)cfgDirty=true;
+ if(t.dataset?.c||t.dataset?.p||t.classList?.contains('cfxi'))cfgDirty=true;if(t.closest?.('#cpc'))cfxCalc();
  if(t.id==='bq'){busca(t.value);return}
  if(t.id==='pgValor'||t.id==='f_condicoes')t.dataset.t=1;
  if(t.id==='f_codigo')delete t.dataset.sug;
  if(t.id==='f_cli')cliHint(t);
  if(t.closest('#mf'))recalc()});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='fcopy'&&t.value){const p=by('produtos',t.value),f=$('#mf');if(p){$('.ln[data-kind=comp]').innerHTML=[...(p.comp||[])].map(c=>lineRow('comp',c)).join('');if(f.tempo&&!n(f.tempo.value)&&n(p.tempo))f.tempo.value=dec(p.tempo);if(f.outros&&!n(f.outros.value)&&n(p.outros))f.outros.value=dec(p.outros);t.value='';recalc();toast(`Ficha copiada de “${p.nome}” — confira e salve`)}return}
+ if(t.id==='c_impostoTipo'){const o={...S.cfg};$$('[data-c]').forEach(el=>{o[el.dataset.c]=el.value.trim()});const keep=$$('#cfxl .cfxr').map(r=>({nome:r.querySelector('[data-k=nome]').value,valor:n(r.querySelector('[data-k=valor]').value)}));S.cfg={...o,custosFixos:keep};cfgDirty=false;render();cfgDirty=true;return}
  if(t.id==='f_categoria'){const c=$('#f_codigo');if(c&&c.dataset.sug)c.value=sugCod(t.value)}
  if(t.id==='catFiles'){subirFotos(t.files);t.value='';return}
  if(t.id==='p_foto'){fotoPerfil(t.files[0]);t.value='';return}
