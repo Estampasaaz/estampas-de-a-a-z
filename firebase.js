@@ -29,7 +29,8 @@ const mkDoc = ref => ({
   set: o => setDoc(ref, o).catch(e => { throw { code: code(e), message: e.message }; }),
   delete: () => deleteDoc(ref).catch(e => { throw { code: code(e), message: e.message }; }),
   get: async () => wrapDoc(await getDoc(ref)),
-  onSnapshot: (next, err) => onSnapshot(ref, s => next(wrapDoc(s)), e => err && err({ code: code(e), message: e.message }))
+  // includeMetadataChanges: avisa quando os dados do aparelho são confirmados pelo servidor, mesmo sem mudança nos dados
+  onSnapshot: (next, err) => onSnapshot(ref, { includeMetadataChanges: true }, s => next(wrapDoc(s)), e => err && err({ code: code(e), message: e.message }))
 });
 const db = {
   doc: p => mkDoc(doc(fs, p)),
@@ -38,7 +39,7 @@ const db = {
     return {
       path: p,
       doc: id => mkDoc(id ? doc(c, id) : doc(c)),
-      onSnapshot: (next, err) => onSnapshot(c, s => next({
+      onSnapshot: (next, err) => onSnapshot(c, { includeMetadataChanges: true }, s => next({
         docs: s.docs.map(wrapDoc), size: s.size, empty: s.empty,
         metadata: { fromCache: s.metadata.fromCache, hasPendingWrites: s.metadata.hasPendingWrites }
       }), e => err && err({ code: code(e), message: e.message }))

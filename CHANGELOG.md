@@ -2,6 +2,14 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.9.0 — 12/12/2026
+- **Conexão (correção)**: o aviso “Sem resposta do servidor” aparecia depois de 10 segundos mesmo com o sistema conectado e salvando normalmente. Acontecia quando os dados guardados no aparelho já estavam iguais aos do servidor: o servidor não reenviava nada e o sistema ficava esperando uma confirmação que nunca chegava. Agora o sistema recebe essa confirmação e mostra “Sincronizado”.
+- Avisos de conexão mais claros: “Sem internet”, “Conexão lenta…”, “Reconectando…”, “Limite diário atingido” (plano gratuito; volta por volta das 5h), “Sem permissão”, “Sessão expirada”. **Toque no aviso** para ver a explicação; nos erros, toque de novo para recarregar. O ponto fica vermelho quando há erro.
+- **Cadastro de Categorias de produtos** (menu Categorias, ou botão “Categorias” em Produtos e preços): nome, descrição e ativa/inativa, com a quantidade de produtos em cada uma. Atalho para cadastrar de uma vez as categorias que os produtos já usam, ou criar categorias sugeridas.
+- No produto e no catálogo, a categoria passa a ser escolhida da lista cadastrada. Renomear uma categoria atualiza os produtos dela; excluir avisa quantos produtos ficam sem categoria. Não deixa criar duas categorias com o mesmo nome.
+- Produtos e preços ganhou filtro por categoria (inclui “Sem categoria”).
+- Regras do banco (firestore.rules): incluída a coleção “categorias” (segue as permissões de Produtos). Publicar no Console do Firebase para que usuários que não são administradores vejam as categorias; o administrador já tem acesso.
+
 ## 1.8.0 — 12/12/2026
 - **Quadro de produção**: em Pedidos, escolha **Lista** ou **Quadro**. O quadro mostra uma coluna por situação (Novo, Arte em aprovação, Em produção, Pronto, Entregue — este só com os últimos 14 dias). Mude a situação pelas setas ← → do cartão ou, no computador, arrastando o cartão; sempre com **Desfazer**. O sistema lembra a forma escolhida.
 - **Busca única**: botão de lupa no topo (celular) e **Buscar** no menu lateral (computador; atalho “/” ou Ctrl+K). Procura ao mesmo tempo em clientes (nome, telefone, cidade), pedidos (número, cliente, item), propostas, produtos e fornecedores.
