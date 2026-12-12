@@ -2,6 +2,17 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.7.0 — 11/12/2026
+Usabilidade:
+- **Painel começa pelo que fazer hoje**: saudação e o card **Para hoje** com entregas atrasadas, entregas de hoje e dos próximos 3 dias, cobranças vencidas (com botão **Cobrar no WhatsApp**), aniversariantes (com **Mandar parabéns**) e estoque abaixo do mínimo. O resumo do mês e o teto do MEI ficaram num bloco menor, mais abaixo.
+- **Pedido mais rápido de lançar**: a ordem agora é cliente → itens → entrega e pagamento; a data do pedido (já vem com hoje) e a situação (numa linha só) ficam depois. O **total** aparece sempre ao lado do botão Salvar (também na proposta).
+- **Ações direto na lista de Pedidos**: botões **WhatsApp** e **Mover para a próxima etapa** em cada pedido em aberto, com **Desfazer** por alguns segundos. Selo **Atrasado** quando a entrega já passou.
+- **Clientes**: botão **WhatsApp** em cada cliente e telefones formatados, como (11) 99999-0001.
+Correções:
+- Na lista de Pedidos, a data de entrega não fica mais por cima do valor que falta receber.
+- No Painel, o quadro de lucro do mês não corta mais a porcentagem.
+- No novo pedido, o campo “WhatsApp do cliente novo” só aparece quando o nome digitado não é de um cliente cadastrado.
+
 ## 1.6.2 — 07/12/2026
 - Usuários: no celular, a tabela de permissões estourava a largura da tela (cortava a coluna Consulta e empurrava o menu de baixo e o botão + para fora). Agora, no celular, você escolhe o nível e vê a lista do que ele pode fazer; no computador a tabela continua, com rolagem lateral se precisar.
 - Cadastro de usuário: abaixo do nível aparece “Ver o que este nível pode fazer”, que muda ao trocar o nível.
