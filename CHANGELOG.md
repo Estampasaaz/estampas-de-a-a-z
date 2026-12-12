@@ -2,6 +2,11 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.10.0 — 12/12/2026
+- **Produto com Código**: novo campo obrigatório **Código**, único (não deixa repetir), que identifica o produto. O sistema sugere o próximo código pela categoria — 3 letras + número, ex.: Camisetas → CAM-001, CAM-002; sem categoria → PRD-001 — e você pode trocar. Letras ficam em maiúsculas e espaços viram hífen (“cam 10” → CAM-10).
+- O campo **Produto** passou a se chamar **Descrição**; o antigo “Descrição para a proposta” virou **Detalhes para a proposta e o catálogo**.
+- O código aparece na lista de Produtos e preços (produto sem código mostra “sem código” em vermelho), na busca, na escolha do produto nos itens de pedidos e propostas, e no cadastro pelo Catálogo.
+
 ## 1.9.0 — 12/12/2026
 - **Conexão (correção)**: o aviso “Sem resposta do servidor” aparecia depois de 10 segundos mesmo com o sistema conectado e salvando normalmente. Acontecia quando os dados guardados no aparelho já estavam iguais aos do servidor: o servidor não reenviava nada e o sistema ficava esperando uma confirmação que nunca chegava. Agora o sistema recebe essa confirmação e mostra “Sincronizado”.
 - Avisos de conexão mais claros: “Sem internet”, “Conexão lenta…”, “Reconectando…”, “Limite diário atingido” (plano gratuito; volta por volta das 5h), “Sem permissão”, “Sessão expirada”. **Toque no aviso** para ver a explicação; nos erros, toque de novo para recarregar. O ponto fica vermelho quando há erro.
