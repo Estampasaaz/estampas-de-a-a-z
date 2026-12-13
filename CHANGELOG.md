@@ -2,6 +2,12 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.12.0 — 12/12/2026
+- Todo pedido agora nasce de uma proposta. O botão "+ Pedido" (e o botão redondo no celular) abre a lista de propostas que ainda não viraram pedido; é só abrir a proposta e tocar em "Aprovar e gerar pedido". Se não houver proposta, o botão "+ Nova proposta" já abre uma.
+- Ao aprovar, o sistema confere se a proposta tem cliente e ao menos um item.
+- O pedido mostra de qual proposta veio, com o atalho "Ver proposta".
+- Regra de segurança no banco: um pedido só é gravado se apontar para uma proposta existente (vale mesmo fora do aplicativo). Só a restauração de backup, feita pelo administrador, escapa da regra.
+
 ## 1.11.0 — 12/12/2026
 - **Ficha técnica** no lugar de “Insumos usados por unidade”: lista das matérias-primas para fabricar 1 unidade. Cada linha tem **consumo por unidade** ou **“rende quantas peças”** (ex.: 1 folha rende 2 estampas → 0,5 folha), **perda (%)**, o consumo real e o custo da linha.
 - **Custo do produto no formato da planilha**: VARIÁVEL (Material, Papel, Tinta, Embalagem, Despesas — pela ficha técnica), FIXO por peça (Mão de obra = tempo × valor da hora; Custos diversos = custos fixos do mês ÷ produção média; Impostos), CUSTO TOTAL, taxas SOBRE O PREÇO (taxa de recebíveis, impostos em %), margem desejada e **preço sugerido** = custo ÷ (1 − taxa − impostos − margem). Mostra o lucro por peça no preço atual.

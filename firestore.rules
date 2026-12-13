@@ -39,9 +39,19 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // Todo pedido nasce de uma proposta: ao criar, orcamentoId tem de apontar
+    // para uma proposta existente. Só o administrador escapa (restaurar backup).
+    function temProposta() {
+      return request.resource.data.get('orcamentoId', '') is string
+        && request.resource.data.get('orcamentoId', '') != ''
+        && exists(/databases/$(database)/documents/orcamentos/$(request.resource.data.orcamentoId));
+    }
+
     match /{col}/{docId} {
       allow read: if col != 'usuarios' && col != 'config' && acesso(col) >= 1;
-      allow write: if col != 'usuarios' && col != 'config' && acesso(col) >= 2;
+      allow create: if col != 'usuarios' && col != 'config' && acesso(col) >= 2
+        && (col != 'pedidos' || admin() || temProposta());
+      allow update, delete: if col != 'usuarios' && col != 'config' && acesso(col) >= 2;
     }
   }
 }
