@@ -49,6 +49,11 @@ service cloud.firestore {
       allow read: if ativo();
       allow write: if admin();
     }
+    // As regras de acesso precisam ser lidas por qualquer pessoa logada, inclusive por quem foi
+    // desconectado, para o aparelho saber que precisa sair. Não há dado sensível nesse documento.
+    match /config/regras {
+      allow read: if request.auth != null;
+    }
 
     // Todo pedido nasce de uma proposta (se ligado em Configurações): ao criar, orcamentoId tem de
     // apontar para uma proposta existente. Só o administrador escapa (restaurar backup).

@@ -2,6 +2,13 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.14.0 — 13/12/2026 — Configurações
+- Nova tela **Configurações** (só para administrador), no menu.
+- **Usuários e permissões:** o administrador escolhe o que cada nível (Gestor, Vendas, Produção, Consulta) pode fazer em cada área: sem acesso, só ver ou ver e editar. Vale nas telas e no banco de dados. Botão "Voltar ao padrão" e nível sugerido para novos usuários.
+- **Senhas e acesso:** tamanho mínimo da senha, exigir letras e números e "sair sozinho depois de X dias sem usar". Quem entrar com uma senha fora da regra cria uma nova na hora. Botão **Desconectar todos os aparelhos** (para celular perdido ou alguém que saiu da empresa).
+- **Propostas e pedidos:** ligar ou desligar "pedido só a partir de proposta"; validade, prazo e condições de pagamento das propostas vieram da tela Empresa para cá.
+- Regras do banco testadas automaticamente (20 situações) antes de cada publicação; se algum teste falhar, nada é publicado.
+
 ## 1.13.0 — 12/12/2026 — campos no celular
 - A tecla "Ir"/"Enter" do teclado agora passa para o próximo campo; só o botão Salvar salva (antes salvava e fechava a janela no meio do preenchimento).
 - Campo de quantidade mais largo (cabem 4 ou mais dígitos) e rótulo "Preço un. (R$)" mais curto.

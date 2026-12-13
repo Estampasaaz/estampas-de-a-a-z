@@ -17,7 +17,9 @@
   "pedido com proposta inexistente é recusado",
   "pedido sem proposta aceito se a regra for desligada",
   "usuário não muda o próprio nível",
-  "usuário muda o próprio nome"
+  "usuário muda o próprio nome",
+  "login sem cadastro lê só as regras de acesso",
+  "login sem cadastro não lê dados da empresa"
  ],
  "testSuite": {
   "testCases": [
@@ -1081,6 +1083,80 @@
       "nome": "A"
      }
     }
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/config/regras",
+     "method": "get",
+     "auth": {
+      "uid": "u4",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u4"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/config/empresa",
+     "method": "get",
+     "auth": {
+      "uid": "u4",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u4"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
    }
   ]
  }

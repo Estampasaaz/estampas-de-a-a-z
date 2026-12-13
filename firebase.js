@@ -1,7 +1,7 @@
 // Liga o sistema ao Firebase: login (Authentication) e dados (Cloud Firestore).
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = s => document.querySelector(s);
@@ -100,11 +100,25 @@ window.IMG = async (col, id) => {
 window.ARTE = id => window.IMG("artes", id);
 
 // ---- login ----
+// 1.14.0: a senha digitada fica só na memória até conferir a regra de senha (Configurações) e é apagada em seguida.
+let senhaDigitada = null;
+const regraSenha = r => ({ min: Math.max(6, Math.min(30, Math.round(+r.senhaMin) || 6)), forte: r.senhaForte === true });
+const senhaFora = (pw, r) => { const g = regraSenha(r); return pw.length < g.min || (g.forte && !(/[a-zA-Z]/.test(pw) && /\d/.test(pw))); };
+// Uso do sistema neste aparelho (para "sair sozinho depois de X dias sem usar").
+const chaveUso = uid => "eaz-uso-" + uid;
+let ultimoRegistro = 0;
+const marcarUso = () => { const u = auth.currentUser; const t = Date.now(); if (!u || t - ultimoRegistro < 60000) return; ultimoRegistro = t; try { localStorage.setItem(chaveUso(u.uid), String(t)); } catch {} };
+["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, marcarUso, { passive: true }));
+let diasSessao = 0;
+const sessaoVencida = uid => { if (!diasSessao) return false; let u = 0; try { u = +localStorage.getItem(chaveUso(uid)) || 0; } catch {} return u > 0 && Date.now() - u > diasSessao * 864e5; };
+document.addEventListener("visibilitychange", () => { const u = auth.currentUser; if (document.visibilityState === "visible" && u && sessaoVencida(u.uid)) { avisoLogin(`Por segurança, entre de novo (mais de ${diasSessao} dia(s) sem usar).`); signOut(auth); } });
 $("#lf").addEventListener("submit", async e => {
   e.preventDefault(); e.stopPropagation();
   const b = $("#lf button[type=submit]"); b.disabled = true; msg("");
-  try { await signInWithEmailAndPassword(auth, $("#le").value.trim(), $("#lp").value); }
+  senhaDigitada = $("#lp").value;
+  try { await signInWithEmailAndPassword(auth, $("#le").value.trim(), senhaDigitada); }
   catch (er) {
+    senhaDigitada = null;
     msg({ "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/invalid-email": "E-mail inválido.", "auth/user-disabled": "Usuário desativado.",
       "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos.", "auth/network-request-failed": "Sem internet. Verifique a conexão." }[er.code] || "Não foi possível entrar.");
   }
@@ -143,6 +157,23 @@ window.AUTHAPI = {
     } catch (e) { throw falha(e); }
     finally { deleteApp(app2).catch(() => {}); }
   },
+  // Troca obrigatória logo após o login (senha fora da regra).
+  async trocarObrig(nova) {
+    const u = auth.currentUser;
+    try { await updatePassword(u, nova); }
+    catch (e) {
+      if (e && e.code === "auth/requires-recent-login" && senhaDigitada) {
+        try { await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senhaDigitada)); await updatePassword(u, nova); }
+        catch (e2) { throw falha(e2); }
+      } else throw falha(e);
+    }
+    senhaDigitada = null;
+  },
+  // "Desconectar todos os aparelhos": grava o horário do servidor; logins anteriores perdem o acesso (regras do banco).
+  async revogarTodos() {
+    try { await setDoc(doc(fs, "config", "regras"), { revogadoEm: serverTimestamp() }, { merge: true }); }
+    catch (e) { throw { code: code(e), message: e.message }; }
+  },
   async enviarLink(email) { try { await sendPasswordResetEmail(auth, email); } catch (e) { throw falha(e); } },
   async salvarPerfil(d) {
     const permitido = ["nome", "telefone", "cargo", "foto", "tema", "menu"], o = { atualizado: new Date().toISOString() };
@@ -177,6 +208,23 @@ onAuthStateChanged(auth, async user => {
     }
   }
   if (s.data().ativo === false) { msg("Este usuário está desativado. Fale com o administrador."); await signOut(auth); return; }
+  // 1.14.0: regras de acesso (Configurações)
+  let regras = {};
+  try { const r = await getDoc(doc(fs, "config", "regras")); regras = r.exists() ? r.data() : {}; } catch {}
+  diasSessao = Math.round(+regras.sessaoDias) || 0;
+  const loginAgora = senhaDigitada !== null;
+  if (!loginAgora && sessaoVencida(user.uid)) { msg(`Por segurança, entre de novo (mais de ${diasSessao} dia(s) sem usar).`); await signOut(auth); return; }
+  try { localStorage.setItem(chaveUso(user.uid), String(Date.now())); } catch {}
+  let authTime = 0;
+  try { authTime = (+(await user.getIdTokenResult()).claims.auth_time || 0) * 1000; } catch {}
+  const trocar = loginAgora && senhaFora(senhaDigitada, regras);
+  if (loginAgora && !trocar) senhaDigitada = null;
+  onSnapshot(doc(fs, "config", "regras"), d => {
+    const r = d.exists() ? d.data() : {};
+    diasSessao = Math.round(+r.sessaoDias) || 0;
+    const rv = r.revogadoEm && !d.metadata.hasPendingWrites && typeof r.revogadoEm.toMillis === "function" ? r.revogadoEm.toMillis() : 0;
+    if (rv && authTime && rv > authTime) { avisoLogin("Todos os aparelhos foram desconectados pelo administrador. Entre de novo."); signOut(auth); }
+  }, () => {});
   window.ME = { uid: user.uid, ...s.data(), email: user.email };
   document.body.classList.remove("off");
   onSnapshot(ref, d => {
@@ -190,5 +238,6 @@ onAuthStateChanged(auth, async user => {
   iniciado = true;
   window.claude = { use: async k => ({ db, downloads, assets })[k] || null };
   window.__boot();
+  if (trocar && window.abrirTrocaObrig) window.abrirTrocaObrig();
 });
 document.addEventListener("click", e => { if (e.target.closest("[data-sair]")) signOut(auth); });
