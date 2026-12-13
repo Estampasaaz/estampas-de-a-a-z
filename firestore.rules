@@ -13,7 +13,7 @@ service cloud.firestore {
     }
     function logado() { return request.auth != null && naoRevogado(); }
     // Conta principal da empresa: sempre administradora (nunca fica trancada para fora).
-    function dono() { return request.auth != null && request.auth.token.email == "estampasaaz@gmail.com"; }
+    function dono() { return request.auth != null && request.auth.token.get("email", "") == "estampasaaz@gmail.com"; }
     function caminhoPerfil() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
     function perfil() { return get(caminhoPerfil()).data; }
     function ativo() { return dono() || (logado() && exists(caminhoPerfil()) && perfil().ativo == true); }
