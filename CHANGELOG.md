@@ -2,6 +2,17 @@
 
 A versão atual aparece no rodapé do Painel e na tela de login.
 
+## 1.13.0 — 12/12/2026 — campos no celular
+- A tecla "Ir"/"Enter" do teclado agora passa para o próximo campo; só o botão Salvar salva (antes salvava e fechava a janela no meio do preenchimento).
+- Campo de quantidade mais largo (cabem 4 ou mais dígitos) e rótulo "Preço un. (R$)" mais curto.
+- Valores: "1.500" passa a valer mil e quinhentos (antes virava 1,50); "29.90" continua 29,90. Valor que não é número fica em vermelho com o aviso "Valor inválido".
+- Com o teclado aberto, a barra de baixo mostra só o Salvar e o campo em uso rola para ficar visível.
+- Campos com problema ficam com borda vermelha e mensagem embaixo do próprio campo (obrigatório vazio, WhatsApp sem DDD, e-mail incompleto). O aviso aparece ao sair do campo e o Salvar só grava depois de corrigir.
+- WhatsApp/telefone formatado enquanto digita: (11) 99999-0000.
+- Preenchimento automático do navegador desligado nos campos dos formulários (evita sugerir os seus próprios dados no cadastro de clientes).
+- Escolha do cliente em propostas e pedidos com lista própria, que filtra pelo nome ou pelo telefone enquanto você digita (a lista do navegador falhava no celular).
+- Link "Ver proposta" do pedido com área de toque maior.
+
 ## 1.12.0 — 12/12/2026
 - Todo pedido agora nasce de uma proposta. O botão "+ Pedido" (e o botão redondo no celular) abre a lista de propostas que ainda não viraram pedido; é só abrir a proposta e tocar em "Aprovar e gerar pedido". Se não houver proposta, o botão "+ Nova proposta" já abre uma.
 - Ao aprovar, o sistema confere se a proposta tem cliente e ao menos um item.

@@ -235,6 +235,20 @@ nav.bot a,nav.bot button{gap:2px;padding-top:6px}nav.bot i{display:none}nav.bot 
 .step{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}.step button{min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--pa);color:var(--ink);font-size:20px;cursor:pointer}.step input{text-align:center}
 .chips.wrap{flex-wrap:wrap;overflow:visible;padding:0}
 .okcli{color:var(--ok)}
+/* ---- 1.13.0: campos no celular ---- */
+.lnk{min-height:44px!important}
+.step{grid-template-columns:34px minmax(0,1fr) 34px;gap:3px}.step input{padding:8px 2px}.step button{font-size:18px}
+.li .mini{align-self:end}
+input.bad,select.bad,textarea.bad{border-color:var(--bad,#d33)!important;box-shadow:0 0 0 1px var(--bad,#d33)}
+.ferr{display:block;color:var(--bad,#d33);font-size:14px;font-weight:600;margin-top:4px}
+.fl{position:relative}
+.clisug{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;background:var(--bg);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
+.clisug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:10px 12px;min-height:48px;font:16px var(--ff);color:var(--ink);cursor:pointer}
+.clisug button:last-child{border-bottom:0}.clisug button small{display:block;color:var(--mu);font-size:13px}
+.clisug button:hover,.clisug button:focus{background:var(--pa)}
+#mf .shb{scroll-padding:80px 0 120px}
+body.kb #mf .shf .sec,body.kb #mf .ftot{display:none!important}
+body.kb #mf .shf{padding-top:6px;padding-bottom:6px}body.kb #mf .shf>.btn{min-height:44px}
 .wa2{background:#25d366!important;border-color:#25d366!important;color:#fff!important}
 /* ---- 1.6.0 ---- */
 .lk{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer;flex:1}
@@ -256,7 +270,7 @@ nav.bot a,nav.bot button{gap:2px;padding-top:6px}nav.bot i{display:none}nav.bot 
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const n=v=>{if(typeof v==='number')return isFinite(v)?v:0;let s=String(v??'').replace(/[R$\s%]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const x=parseFloat(s);return isFinite(x)?x:0};
+const n=v=>{if(typeof v==='number')return isFinite(v)?v:0;let s=String(v??'').replace(/[R$\s%]/g,'');if(s.includes(',')&&s.includes('.')&&s.lastIndexOf('.')>s.lastIndexOf(','))s=s.replace(/,/g,'');else if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const x=parseFloat(s);return isFinite(x)?x:0};
 const brl=v=>n(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const num=v=>n(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
 const dec=v=>String(Math.round(n(v)*100)/100).replace('.',',');
@@ -278,7 +292,7 @@ const S={cfg:{}};COLS.forEach(c=>S[c]=[]);
 const LBL={clientes:'cliente',produtos:'produto',insumos:'insumo',fornecedores:'fornecedor',orcamentos:'proposta',pedidos:'pedido',compras:'compra',lancamentos:'lançamento'};
 const LIM={2026:81000,2027:110000,2028:140000};
 /* Versão do sistema: atualizar a cada publicação (histórico em CHANGELOG.md) */
-const VERSAO='1.12.0',VERSAO_DATA='12/12/2026';
+const VERSAO='1.13.0',VERSAO_DATA='12/12/2026';
 const DONO='estampasaaz@gmail.com';
 const permLista=k=>`<div class="plist">${AREAS.map(([c,l])=>{const v=k==='admin'?2:(PERM[k]?.[c]||0);return `<div><span>${l}</span><i class="bd ${['no','c','ok'][v]}">${['Sem acesso','Só ver','Ver e editar'][v]}</i></div>`}).join('')}<div><span>Usuários e empresa</span><i class="bd ${k==='admin'?'ok':'no'}">${k==='admin'?'Ver e editar':'Sem acesso'}</i></div></div>`;
 const NIVEIS={admin:'Administrador',gestor:'Gestor',vendas:'Vendas',producao:'Produção',consulta:'Consulta'};
@@ -469,7 +483,7 @@ function fld(s,v){
  else if(t==='ref')inp=`<select id="${id}" name="${k}"${R}><option value="">—</option>${opts(o,v)}</select>`;
  else if(t==='area')inp=`<textarea id="${id}" name="${k}"${R}>${esc(v)}</textarea>`;
  else if(t==='list')inp=`<input id="${id}" name="${k}" list="dl_${k}" value="${esc(v)}"${R} autocomplete="off"><datalist id="dl_${k}">${o.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
- else{const ty={money:'text',num:'text',date:'date',tel:'tel',email:'email',url:'url'}[t]||'text';const val=(t==='money'||t==='num')?(v===undefined||v===''||v===null?'':dec(v)):v;inp=`<input id="${id}" name="${k}" type="${ty}"${t==='money'||t==='num'?' inputmode="decimal"':''} value="${esc(val)}"${R}>`}
+ else{const ty={money:'text',num:'text',date:'date',tel:'tel',email:'email',url:'url'}[t]||'text';const val=(t==='money'||t==='num')?(v===undefined||v===''||v===null?'':dec(v)):v;inp=`<input id="${id}" name="${k}" type="${ty}"${t==='money'||t==='num'?' inputmode="decimal" data-num="1"':t==='tel'?' inputmode="tel" data-tel="1" placeholder="(11) 99999-0000"':''} autocomplete="off" enterkeyhint="next" value="${esc(t==='tel'&&v?fmtTel(v):val)}"${R}>`}
  if(k==='codigo'){let sug=false;if(!v){v=sugCod(CUR?.o?.categoria);sug=true}inp=`<input id="${id}" name="codigo" required autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase" value="${esc(v)}"${sug?' data-sug="1"':''}>`;l=l+(sug?' <small style="font-weight:400">(sugerido — pode mudar)</small>':'')}
  return `<label class="fl${t==='area'?' w':''}" for="${id}"><span>${l}${req?' *':''}</span>${inp}</label>`;
 }
@@ -478,9 +492,9 @@ function readForm(form,col,base){const o={...base};SP[col].forEach(([k,,t])=>{co
 
 function lineRow(kind,it={}){
  const del=`<button type="button" class="x" data-act="rmline" aria-label="Remover item">×</button>`;
- if(kind==='venda')return `<div class="li"><select data-f="produtoId" aria-label="Produto"><option value="">Item avulso (sem cadastro)</option>${opts('produtos',it.produtoId,x=>`${x.codigo?x.codigo+' — ':''}${x.nome}`)}</select>${del}<input data-f="descricao" placeholder="Descrição do item" aria-label="Descrição" value="${esc(it.descricao)}"><label class="mini"><span>Quantidade</span><span class="step"><button type="button" data-act="qm" aria-label="Diminuir">−</button><input data-f="qtd" inputmode="decimal" aria-label="Quantidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"><button type="button" data-act="qp" aria-label="Aumentar">+</button></span></label><label class="mini"><span>Preço unitário (R$)</span><input data-f="preco" inputmode="decimal" placeholder="0,00" aria-label="Preço unitário" value="${esc(it.preco!=null&&it.preco!==''?dec(it.preco):'')}"></label><output></output></div>`;
- if(kind==='comp'){const r=n(it.rende);return `<div class="li lic"><select data-f="insumoId" aria-label="Matéria-prima"><option value="">Escolha a matéria-prima</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'}) · ${grpIns(x)}`)}</select>${del}<label class="mini"><span>Consumo por unidade</span><input data-f="qtd" inputmode="decimal" aria-label="Consumo por unidade" value="${esc(r>0?dec4(1/r):it.qtd!=null?dec4(it.qtd):'1')}"${r>0?' readonly':''}></label><label class="mini"><span>ou rende (peças)</span><input data-f="rende" inputmode="decimal" placeholder="—" aria-label="Quantas peças uma unidade rende" value="${r>0?esc(dec(r)):''}"></label><label class="mini"><span>Perda (%)</span><input data-f="perda" inputmode="decimal" placeholder="0" aria-label="Perda em porcentagem" value="${n(it.perda)?esc(dec(it.perda)):''}"></label><output></output></div>`}
- return `<div class="li"><select data-f="insumoId" aria-label="Insumo"><option value="">Escolha o insumo</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'})`)}</select>${del}<label class="mini"><span>Quantidade</span><input data-f="qtd" inputmode="decimal" aria-label="Quantidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"></label><label class="mini"><span>Valor total (R$)</span><input data-f="valor" inputmode="decimal" placeholder="0,00" aria-label="Valor total" value="${esc(it.valor!=null&&it.valor!==''?dec(it.valor):'')}"></label><output></output></div>`;
+ if(kind==='venda')return `<div class="li"><select data-f="produtoId" aria-label="Produto"><option value="">Item avulso (sem cadastro)</option>${opts('produtos',it.produtoId,x=>`${x.codigo?x.codigo+' — ':''}${x.nome}`)}</select>${del}<input data-f="descricao" autocomplete="off" enterkeyhint="next" placeholder="Descrição do item" aria-label="Descrição" value="${esc(it.descricao)}"><label class="mini"><span>Quantidade</span><span class="step"><button type="button" data-act="qm" aria-label="Diminuir">−</button><input data-f="qtd" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" aria-label="Quantidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"><button type="button" data-act="qp" aria-label="Aumentar">+</button></span></label><label class="mini"><span>Preço un. (R$)</span><input data-f="preco" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" placeholder="0,00" aria-label="Preço unitário" value="${esc(it.preco!=null&&it.preco!==''?dec(it.preco):'')}"></label><output></output></div>`;
+ if(kind==='comp'){const r=n(it.rende);return `<div class="li lic"><select data-f="insumoId" aria-label="Matéria-prima"><option value="">Escolha a matéria-prima</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'}) · ${grpIns(x)}`)}</select>${del}<label class="mini"><span>Consumo por unidade</span><input data-f="qtd" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" aria-label="Consumo por unidade" value="${esc(r>0?dec4(1/r):it.qtd!=null?dec4(it.qtd):'1')}"${r>0?' readonly':''}></label><label class="mini"><span>ou rende (peças)</span><input data-f="rende" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" placeholder="—" aria-label="Quantas peças uma unidade rende" value="${r>0?esc(dec(r)):''}"></label><label class="mini"><span>Perda (%)</span><input data-f="perda" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" placeholder="0" aria-label="Perda em porcentagem" value="${n(it.perda)?esc(dec(it.perda)):''}"></label><output></output></div>`}
+ return `<div class="li"><select data-f="insumoId" aria-label="Insumo"><option value="">Escolha o insumo</option>${opts('insumos',it.insumoId,x=>`${x.nome} (${x.unidade||'un'})`)}</select>${del}<label class="mini"><span>Quantidade</span><input data-f="qtd" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" aria-label="Quantidade" value="${esc(it.qtd!=null?dec(it.qtd):'1')}"></label><label class="mini"><span>Valor total (R$)</span><input data-f="valor" inputmode="decimal" data-num="1" autocomplete="off" enterkeyhint="next" placeholder="0,00" aria-label="Valor total" value="${esc(it.valor!=null&&it.valor!==''?dec(it.valor):'')}"></label><output></output></div>`;
 }
 const lines=(kind,items,lab)=>`<div><p class="sub">${lab}</p><div class="ln" data-kind="${kind}">${(items||[]).map(it=>lineRow(kind,it)).join('')}</div><button type="button" class="btn sm" data-act="addline" data-kind="${kind}">+ Adicionar ${kind==='comp'?'matéria-prima':'item'}</button></div>`;
 function readLines(kind){return $$(`.ln[data-kind="${kind}"] .li`).map(r=>{const g=f=>r.querySelector(`[data-f="${f}"]`)?.value.trim()??'';
@@ -501,7 +515,7 @@ const cliLabel=(x,d=cliDup())=>d[norm(x.nome).trim()]>1?`${x.nome} — ${x.whats
 const homonimos=v=>S.clientes.filter(x=>norm(x.nome).trim()===norm(String(v||'').trim())).length;
 const findCli=v=>{v=norm(String(v||'').trim());if(!v)return null;const d=cliDup();return S.clientes.find(x=>norm(cliLabel(x,d)).trim()===v)||(()=>{const l=S.clientes.filter(x=>norm(x.nome).trim()===v);return l.length===1?l[0]:null})()};
 const prazoData=t=>{t=norm(t).replace(/\buma?\b/g,'1');const m=t.match(/(\d+)\s*(dias?\s*uteis|dias?|semanas?|mes(es)?)/);if(!m)return '';const k=+m[1],u=m[2];return addDias(hoje(),/uteis/.test(u)?Math.ceil(k*7/5):/semana/.test(u)?k*7:/mes/.test(u)?k*30:k)};
-const cliField=o=>{const c=by('clientes',o.clienteId),dd=cliDup();return `<div class="fg"><label class="fl" for="f_cli"><span>Cliente *</span><input id="f_cli" name="cliNome" list="dl_cli" autocomplete="off" placeholder="Digite o nome do cliente" value="${esc(c?cliLabel(c,dd):'')}"><datalist id="dl_cli">${[...S.clientes].sort(byNome).map(x=>`<option value="${esc(cliLabel(x,dd))}">${esc([x.whatsapp,x.cidade].filter(Boolean).join(' · '))}</option>`).join('')}</datalist></label><label class="fl" for="f_cliw" id="cliwrap" hidden><span>WhatsApp do cliente novo</span><input id="f_cliw" name="cliWhats" type="tel" inputmode="tel"></label></div><p class="note" id="clihint">${c?'<span class="okcli">✓ Cliente cadastrado</span>':'Escolha da lista ou digite um nome novo — o cliente é cadastrado ao salvar.'}</p>`};
+const cliField=o=>{const c=by('clientes',o.clienteId),dd=cliDup();return `<div class="fg"><label class="fl" for="f_cli"><span>Cliente *</span><input id="f_cli" name="cliNome" autocomplete="off" enterkeyhint="next" spellcheck="false" placeholder="Digite o nome do cliente" value="${esc(c?cliLabel(c,dd):'')}" role="combobox" aria-autocomplete="list" aria-controls="clisug" aria-expanded="false"><div class="clisug" id="clisug" role="listbox" hidden></div></label><label class="fl" for="f_cliw" id="cliwrap" hidden><span>WhatsApp do cliente novo</span><input id="f_cliw" name="cliWhats" type="tel" inputmode="tel" data-tel="1" placeholder="(11) 99999-0000" autocomplete="off" enterkeyhint="next"></label></div><p class="note" id="clihint">${c?'<span class="okcli">✓ Cliente cadastrado</span>':'Escolha da lista ou digite um nome novo — o cliente é cadastrado ao salvar.'}</p>`};
 const novoCli=()=>`<div class="fg"><label class="fl" for="f_nc"><span>…ou cliente novo (nome)</span><input id="f_nc" name="novoCliente" autocomplete="off"></label><label class="fl" for="f_nw"><span>WhatsApp do cliente novo</span><input id="f_nw" name="novoWhats" type="tel"></label></div>`;
 const arteBox=(o,edit)=>`<div><p class="sub">Arte solicitada</p><div id="arteBox">${o.arteId?`<img class="arte" data-arte="${esc(o.arteId)}" alt="Arte solicitada pelo cliente">`:'<p class="note">Nenhuma arte anexada.</p>'}</div>${edit?(AS?`<div class="acts"><label class="btn sm" for="arteFile" style="display:inline-flex;align-items:center">Anexar imagem da arte</label>${o.arteId?'<button type="button" class="btn sm dan" data-act="rmarte">Remover arte</button>':''}</div><input type="file" id="arteFile" accept="image/png,image/jpeg,image/webp" hidden>`:'<p class="note">Seu nível de acesso não permite anexar a arte.</p>'):''}</div>`;
 const ED={
@@ -538,7 +552,7 @@ function editCat(p){CATDEL=[];const o=JSON.parse(JSON.stringify(p||{noCatalogo:'
  <div class="fg">${['codigo','nome','categoria','preco','noCatalogo','resumo'].map(g).join('')}</div><div class="fg">${g('descricao')}</div><div class="fg">${['materiais','medidas','cores','prazoProd','minimo'].map(g).join('')}${g('cuidados')}</div>
  <p class="note">O preço e o nome são os mesmos de “Produtos e preços”; custos e insumos continuam sendo editados lá.</p>`;
  modal(o.id?'Editar '+o.nome:'Novo produto no catálogo',b,`${o.id?'<button type="button" class="btn" data-act="vercatid">Ver como cliente</button>':''}<span style="flex:1"></span><button class="btn pri" type="submit">Salvar</button>`);loadFotos($('#mf'))}
-async function salvarCat(){const f=$('#mf'),miss=$$('[required]',f).find(e=>!e.value.trim());if(miss){miss.focus();toast('Preencha o código e a descrição do produto');return}
+async function salvarCat(){const f=$('#mf');if(!validaForm(f))return;
  if(!codOk(f.elements.codigo,CUR.id))return;
  const base=CUR.id?{...(by('produtos',CUR.id)||{}),...CUR.o}:{...CUR.o,margem:n(S.cfg.margem)||50,ativo:'Sim',comp:[]};
  SPCAT.forEach(([k,,t])=>{const el=f.elements[k];if(!el)return;let v=el.value.trim();if(t==='money')v=n(v);if(k==='codigo')v=normCod(v);base[k]=v});base.fotos=CUR.o.fotos||[];
@@ -659,7 +673,7 @@ async function readCur(){const f=$('#mf'),c=CUR.col;let o=readForm(f,c,CUR.o);
  if(c==='compras'){o.itens=readLines('compra');if(!o.itens.length){toast('Adicione ao menos um insumo');return null}}
  return o}
 async function saveCur(fechar=true){
- const f=$('#mf');const miss=$$('[required]',f).find(e=>!e.value.trim());if(miss){miss.focus();toast('Preencha os campos obrigatórios');return null}
+ const f=$('#mf');if(!validaForm(f))return null;
  try{const o=await readCur();if(!o)return null;
   if(CUR.col==='produtos'){o.codigo=normCod(o.codigo);if(!codOk($('#mf').elements.codigo,CUR.id))return null}
   let catAnt='',tmsg='Salvo';if(CUR.col==='categorias'){o.nome=String(o.nome||'').trim();if(S.categorias.some(x=>x.id!==CUR.id&&norm(String(x.nome)).trim()===norm(o.nome))){toast('Já existe uma categoria com esse nome');return null}catAnt=CUR.id?String(by('categorias',CUR.id)?.nome||''):''}
@@ -975,7 +989,9 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='bq'){busca(t.value);return}
  if(t.id==='pgValor'||t.id==='f_condicoes')t.dataset.t=1;
  if(t.id==='f_codigo')delete t.dataset.sug;
- if(t.id==='f_cli')cliHint(t);
+ if(t.id==='f_cli'){cliHint(t);cliSug(t)}
+ if(t.classList?.contains('bad'))clrErr(t);
+ if(t.dataset?.tel)mascTel(t);
  if(t.closest('#mf'))recalc()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='fcopy'&&t.value){const p=by('produtos',t.value),f=$('#mf');if(p){$('.ln[data-kind=comp]').innerHTML=[...(p.comp||[])].map(c=>lineRow('comp',c)).join('');if(f.tempo&&!n(f.tempo.value)&&n(p.tempo))f.tempo.value=dec(p.tempo);if(f.outros&&!n(f.outros.value)&&n(p.outros))f.outros.value=dec(p.outros);t.value='';recalc();toast(`Ficha copiada de “${p.nome}” — confira e salve`)}return}
@@ -1027,7 +1043,45 @@ async function boot(){
 }
 document.querySelectorAll('#lver').forEach(e=>e.textContent='versão '+VERSAO);
 window.__boot=boot;if(!window.STANDALONE_APP)boot();
+/* ---------- 1.13.0: campos no celular ---------- */
+function setErr(el,msg){if(!el)return;el.classList.add('bad');el.setAttribute('aria-invalid','true');const box=el.closest('.fl,.mini')||el.parentElement;let m=box.querySelector(':scope > .ferr');if(!m){m=document.createElement('small');m.className='ferr';box.appendChild(m)}m.textContent=msg}
+function clrErr(el){if(!el)return;el.classList.remove('bad');el.removeAttribute('aria-invalid');const box=el.closest('.fl,.mini')||el.parentElement;box?.querySelector(':scope > .ferr')?.remove()}
+const numOk=v=>{v=String(v||'').trim();return !v||(/^(R\$)?\s*-?[\d.,\s]*\d[\d.,\s]*%?$/i.test(v))};
+const telDig=v=>String(v||'').replace(/\D/g,'');
+const mailOk=v=>!v||/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+function erroCampo(e){const v=e.value.trim();if(e.required&&!v)return'Campo obrigatório';if(e.dataset.num&&!numOk(v))return e.dataset.f?'Valor inválido':'Valor inválido — use só números, ex.: 1.500,00';
+ if(e.dataset.tel&&v){const d=telDig(v).replace(/^55(?=\d{10,11}$)/,'');if(d.length<10)return'Informe o DDD + número, ex.: (11) 99999-0000';if(d.length>11&&!v.trim().startsWith('+'))return'Número longo demais — confira'}
+ if(e.type==='email'&&!mailOk(v))return'E-mail incompleto, ex.: nome@gmail.com';return''}
+function validaForm(f){let pri=null;$$('input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled])',f).forEach(e=>{if(e.closest('[hidden]'))return;const m=erroCampo(e);if(m){setErr(e,m);pri=pri||e}else if(e.classList.contains('bad'))clrErr(e)});
+ if(pri){pri.scrollIntoView({block:'center'});setTimeout(()=>pri.focus({preventScroll:true}),50);toast($$('.bad',f).length>1?'Confira os campos marcados em vermelho':'Confira o campo marcado em vermelho');return false}return true}
+function mascTel(e){const v=e.value;if(v.trim().startsWith('+'))return;let d=telDig(v);if(d.length>11&&d.startsWith('55'))d=d.slice(2);if(d.length>11)return;
+ let o=d.length>2?`(${d.slice(0,2)}) `+(d.length>10?d.slice(2,7)+'-'+d.slice(7):d.length>6?d.slice(2,6)+'-'+d.slice(6):d.slice(2)):d.length?'('+d:'';
+ if(o!==v){const fim=e.selectionStart===v.length;e.value=o;if(fim)e.setSelectionRange(o.length,o.length)}}
+/* aviso ao sair do campo (sem esperar o Salvar) */
+document.addEventListener('focusout',e=>{const t=e.target;if(!t.closest?.('#mf')||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;const m=erroCampo(t);if(m&&!(t.required&&!t.value.trim()))setErr(t,m);else if(!m)clrErr(t)});
+/* Enter/Ir no teclado: vai para o próximo campo em vez de salvar */
+const campos=f=>$$('input:not([type=hidden]):not([disabled]):not([readonly]),select:not([disabled]),textarea:not([disabled])',f).filter(e=>!e.closest('[hidden]')&&e.offsetParent!==null);
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||t.tagName!=='INPUT'||!t.closest('#mf'))return;e.preventDefault();
+ if(t.id==='f_cli'){const b=$('#clisug button');if(b&&!$('#clisug').hidden){b.click();return}}
+ const L=campos($('#mf')),i=L.indexOf(t),nx=L[i+1];if(nx){nx.focus();if(nx.select&&nx.tagName==='INPUT'&&nx.type!=='date')try{nx.select()}catch{}}else t.blur()});
+/* teclado aberto: barra de baixo enxuta e campo visível */
+const ehTexto=t=>t&&((t.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|file|date|hidden)$/.test(t.type))||t.tagName==='TEXTAREA');
+const toque=matchMedia('(pointer:coarse)');
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.closest?.('#mf'))return;if(toque.matches&&ehTexto(t))document.body.classList.add('kb');setTimeout(()=>{if(document.activeElement===t)t.scrollIntoView({block:'center',behavior:'smooth'})},320)});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!ehTexto(document.activeElement)||!document.activeElement.closest('#mf'))document.body.classList.remove('kb')},80));
+window.visualViewport?.addEventListener('resize',()=>{const a=document.activeElement;if(a&&a.closest?.('#mf')&&ehTexto(a))a.scrollIntoView({block:'center'})});
+/* lista de clientes (substitui a lista do navegador, que falha no celular) */
+function cliSug(t){const box=$('#clisug');if(!box)return;const v=norm(t.value.trim()),dd=cliDup();
+ if(!v||findCli(t.value)){box.hidden=true;t.setAttribute('aria-expanded','false');return}
+ const L=S.clientes.filter(x=>norm(x.nome).includes(v)||telDig(x.whatsapp).includes(v.replace(/\D/g,'')||'§')).sort((a,b)=>(norm(a.nome).startsWith(v)?0:1)-(norm(b.nome).startsWith(v)?0:1)||byNome(a,b)).slice(0,6);
+ box.innerHTML=L.map(x=>`<button type="button" role="option" data-act="pickcli" data-id="${esc(x.id)}">${esc(x.nome)}<small>${esc([x.whatsapp&&fmtTel(x.whatsapp),x.cidade].filter(Boolean).join(' · ')||'Cliente cadastrado')}</small></button>`).join('');
+ box.hidden=!L.length;t.setAttribute('aria-expanded',String(!!L.length))}
+document.addEventListener('pointerdown',e=>{if(e.target.closest?.('#clisug'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=pickcli]');if(!b)return;const x=by('clientes',b.dataset.id),t=$('#f_cli');if(!x||!t)return;t.value=cliLabel(x);clrErr(t);$('#clisug').hidden=true;t.setAttribute('aria-expanded','false');cliHint(t);recalc();
+ const L=campos($('#mf')),nx=L[L.indexOf(t)+1];if(nx&&toque.matches)nx.focus()});
+document.addEventListener('focusout',e=>{if(e.target.id==='f_cli')setTimeout(()=>{const b=$('#clisug');if(b&&document.activeElement?.id!=='f_cli')b.hidden=true},150)});
 }
+
 </script>
 <script type="module" src="firebase.js"></script>
 </body></html>
