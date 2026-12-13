@@ -13,6 +13,7 @@ on:
     branches: [main]
     paths:
       - firestore.rules
+      - testes/regras-testes.json
       - .github/workflows/regras-firestore.yml
   workflow_dispatch:
 
@@ -34,6 +35,24 @@ jobs:
           workload_identity_provider: projects/437507602606/locations/global/workloadIdentityPools/github/providers/estampas
           service_account: github-regras@estampas-de-a-a-z.iam.gserviceaccount.com
           token_format: access_token
+
+      - name: Testar as regras antes de publicar
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROJ: estampas-de-a-a-z
+        run: |
+          set -euo pipefail
+          # Casos em testes/regras-testes.json (quem pode ler/gravar o quê). Se algum falhar, nada é publicado.
+          BODY=$(jq -n --rawfile c firestore.rules --slurpfile t testes/regras-testes.json \
+            '{source:{files:[{name:"firestore.rules",content:$c}]}, testSuite:$t[0].testSuite}')
+          RES=$(curl -sS --fail-with-body -X POST "https://firebaserules.googleapis.com/v1/projects/$PROJ:test" \
+                 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY")
+          echo "$RES" | jq -r --slurpfile t testes/regras-testes.json \
+            '[.testResults // [] | to_entries[] | "\(.value.state)  \($t[0].nomes[.key])\(if .value.state != "SUCCESS" then "  ← " + ((.value.debugMessages // []) | join(" | ")) + " " + ((.value.errorPosition // {}) | tostring) else "" end)"] | .[]'
+          echo "$RES" | jq -e '.issues == null or (.issues | length) == 0' >/dev/null || { echo "$RES" | jq .issues; exit 1; }
+          FALHAS=$(echo "$RES" | jq '[.testResults[] | select(.state != "SUCCESS")] | length')
+          [ "$FALHAS" = "0" ] || { echo "$FALHAS teste(s) falharam — regras NÃO publicadas."; exit 1; }
+          echo "Todos os testes passaram."
 
       - name: Publicar firestore.rules
         env:

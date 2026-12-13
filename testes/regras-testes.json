@@ -1,0 +1,1087 @@
+{
+ "nomes": [
+  "sem login não lê clientes",
+  "vendas lê clientes (padrão)",
+  "vendas não lê financeiro (padrão)",
+  "vendas lê financeiro se a configuração liberar",
+  "vendas perde clientes se a configuração tirar",
+  "consulta não edita clientes",
+  "usuário desativado não lê",
+  "login sem cadastro não lê",
+  "conta principal lê sem cadastro",
+  "conta principal edita regras",
+  "vendas não edita regras",
+  "vendas lê regras",
+  "pedido sem proposta é recusado",
+  "pedido com proposta existente é aceito",
+  "pedido com proposta inexistente é recusado",
+  "pedido sem proposta aceito se a regra for desligada",
+  "usuário não muda o próprio nível",
+  "usuário muda o próprio nome"
+ ],
+ "testSuite": {
+  "testCases": [
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "get"
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "get",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/lancamentos/l1",
+     "method": "get",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/lancamentos/l1",
+     "method": "get",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "perm": {
+          "vendas": {
+           "lancamentos": 1
+          }
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "get",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "perm": {
+          "vendas": {
+           "clientes": 0
+          }
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "update",
+     "auth": {
+      "uid": "u2",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "nome": "x"
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u2"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u2"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "consulta",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ],
+    "resource": {
+     "data": {
+      "nome": "y"
+     }
+    }
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "get",
+     "auth": {
+      "uid": "u3",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u3"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u3"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "gestor",
+         "ativo": false
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "get",
+     "auth": {
+      "uid": "u4",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u4"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/clientes/c1",
+     "method": "get",
+     "auth": {
+      "uid": "u5",
+      "token": {
+       "auth_time": 1765600000,
+       "email": "estampasaaz@gmail.com"
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u5"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/config/regras",
+     "method": "update",
+     "auth": {
+      "uid": "u5",
+      "token": {
+       "auth_time": 1765600000,
+       "email": "estampasaaz@gmail.com"
+      }
+     },
+     "resource": {
+      "data": {
+       "senhaMin": 8
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u5"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {}
+       }
+      }
+     }
+    ],
+    "resource": {
+     "data": {}
+    }
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/config/regras",
+     "method": "update",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "senhaMin": 4
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {}
+       }
+      }
+     }
+    ],
+    "resource": {
+     "data": {}
+    }
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/config/regras",
+     "method": "get",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {}
+       }
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/pedidos/p1",
+     "method": "create",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "numero": 1
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/pedidos/p1",
+     "method": "create",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "orcamentoId": "o1"
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/orcamentos/o1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/pedidos/p1",
+     "method": "create",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "orcamentoId": "o9"
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/orcamentos/o9"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/pedidos/p1",
+     "method": "create",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "numero": 1
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "exigirProposta": false
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "expectation": "DENY",
+    "request": {
+     "path": "/databases/(default)/documents/usuarios/u1",
+     "method": "update",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "nivel": "admin",
+       "ativo": true
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ],
+    "resource": {
+     "data": {
+      "nivel": "vendas",
+      "ativo": true
+     }
+    }
+   },
+   {
+    "expectation": "ALLOW",
+    "request": {
+     "path": "/databases/(default)/documents/usuarios/u1",
+     "method": "update",
+     "auth": {
+      "uid": "u1",
+      "token": {
+       "auth_time": 1765600000
+      }
+     },
+     "resource": {
+      "data": {
+       "nivel": "vendas",
+       "ativo": true,
+       "nome": "Ana"
+      }
+     }
+    },
+    "functionMocks": [
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": true
+      }
+     },
+     {
+      "function": "get",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/usuarios/u1"
+       }
+      ],
+      "result": {
+       "value": {
+        "data": {
+         "nivel": "vendas",
+         "ativo": true
+        }
+       }
+      }
+     },
+     {
+      "function": "exists",
+      "args": [
+       {
+        "exactValue": "/databases/(default)/documents/config/regras"
+       }
+      ],
+      "result": {
+       "value": false
+      }
+     }
+    ],
+    "resource": {
+     "data": {
+      "nivel": "vendas",
+      "ativo": true,
+      "nome": "A"
+     }
+    }
+   }
+  ]
+ }
+}
