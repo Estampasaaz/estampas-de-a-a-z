@@ -1,0 +1,54 @@
+# Publica as regras de segurança do banco (firestore.rules) no Firebase
+# sempre que o arquivo muda na branch main — sem precisar abrir o Console.
+#
+# Acesso: Workload Identity Federation (sem chave nem senha guardada).
+# O Google Cloud só aceita este repositório (Estampasaaz/estampas-de-a-a-z)
+# na branch main, e a conta de serviço github-regras só tem o papel
+# "Administrador de regras do Firebase" (não lê nem altera dados).
+
+name: Publicar regras do Firestore
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - .github/workflows/regras-firestore.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: regras-firestore
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/437507602606/locations/global/workloadIdentityPools/github/providers/estampas
+          service_account: github-regras@estampas-de-a-a-z.iam.gserviceaccount.com
+          token_format: access_token
+
+      - name: Publicar firestore.rules
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          PROJ: estampas-de-a-a-z
+        run: |
+          set -euo pipefail
+          API="https://firebaserules.googleapis.com/v1/projects/$PROJ"
+          # 1) cria um conjunto de regras (o Firebase valida a sintaxe aqui)
+          BODY=$(jq -n --rawfile c firestore.rules '{source:{files:[{name:"firestore.rules",content:$c}]}}')
+          RS=$(curl -sS --fail-with-body -X POST "$API/rulesets" \
+                 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY" | jq -r .name)
+          echo "Conjunto de regras criado: $RS"
+          # 2) passa a usar esse conjunto no banco (cloud.firestore = banco padrão)
+          REL=$(jq -n --arg n "projects/$PROJ/releases/cloud.firestore" --arg r "$RS" '{release:{name:$n,rulesetName:$r}}')
+          curl -sS --fail-with-body -X PATCH "$API/releases/cloud.firestore" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$REL" | jq '{name, rulesetName, updateTime}'
+          echo "Regras publicadas no Firebase."
